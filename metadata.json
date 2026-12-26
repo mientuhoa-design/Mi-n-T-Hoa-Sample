@@ -1,0 +1,6 @@
+{
+  "name": "Hoa Miên Writing",
+  "description": "Miền Từ Hoa — Writing Showcase: không gian trưng bày các bài viết mẫu IELTS Writing và Ngữ văn đã được chấm và nhận xét chi tiết.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

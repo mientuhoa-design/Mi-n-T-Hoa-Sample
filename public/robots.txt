@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /ielts-writing
+Allow: /ielts-writing/samples
+Allow: /ngu-van
+Allow: /ngu-van/samples
+Disallow: /admin
+
+Sitemap: /sitemap.xml

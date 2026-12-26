@@ -1,0 +1,500 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'mientuhoa@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isOptionalTimestamp(data, key) {
+      return !(key in data) || data[key] == null || (data[key] is timestamp);
+    }
+
+    function isOptionalStringList(data, key, maxItems) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxItems);
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'createdAt'])
+        && isValidString(data.email, 3, 200)
+        && isOptionalString(data, 'displayName', 120)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['domain', 'name', 'slug', 'displayOrder', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['domain', 'name', 'slug', 'displayOrder', 'isVisible', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.domain in ['ielts', 'ngu-van']
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.slug, 1, 120)
+        && data.slug.matches('^[a-z0-9-]+$')
+        && data.displayOrder is number
+        && isOptionalBool(data, 'isVisible')
+        && isValidString(data.ownerId, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSample(data) {
+      return data.keys().hasAll([
+          'title',
+          'slug',
+          'taskType',
+          'overallScore',
+          'status',
+          'displayOrder',
+          'showCommentAuthor',
+          'showCommentTimestamp',
+          'hasReviewGaps',
+          'scores',
+          'originalContent',
+          'annotatedDoc',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'slug',
+          'domain',
+          'discipline',
+          'categoryLabel',
+          'taskType',
+          'shortDescription',
+          'subtitle',
+          'promptLabel',
+          'prompt',
+          'overallSummary',
+          'showScores',
+          'overallScore',
+          'status',
+          'displayOrder',
+          'isFeatured',
+          'featuredOnHome',
+          'featuredInPortal',
+          'featuredSecondaryOrder',
+          'topicTags',
+          'coverImage',
+          'previousSlugs',
+          'publishedAt',
+          'showCommentAuthor',
+          'showCommentTimestamp',
+          'hasReviewGaps',
+          'reviewGapNote',
+          'essaySectionTitle',
+          'commentsSectionTitle',
+          'footnotesBoxTitle',
+          'footerNote',
+          'scores',
+          'originalContent',
+          'annotatedDoc',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.slug, 1, 120)
+        && data.slug.matches('^[a-z0-9-]+$')
+        && (!('domain' in data) || data.domain in ['ielts', 'ngu-van'])
+        && (!('discipline' in data) || data.discipline in ['ielts', 'literature'])
+        && isOptionalString(data, 'categoryLabel', 120)
+        && data.taskType in ['Task 1', 'Task 2', 'Other']
+        && isOptionalString(data, 'shortDescription', 500)
+        && isOptionalString(data, 'subtitle', 300)
+        && isOptionalString(data, 'promptLabel', 120)
+        && isOptionalString(data, 'prompt', 4000)
+        && isOptionalString(data, 'overallSummary', 4000)
+        && isOptionalBool(data, 'showScores')
+        && isValidString(data.overallScore, 0, 40)
+        && data.status in ['draft', 'published', 'hidden']
+        && data.displayOrder is number
+        && isOptionalBool(data, 'isFeatured')
+        && isOptionalBool(data, 'featuredOnHome')
+        && isOptionalBool(data, 'featuredInPortal')
+        && (!('featuredSecondaryOrder' in data) || data.featuredSecondaryOrder == null || data.featuredSecondaryOrder is number)
+        && isOptionalStringList(data, 'topicTags', 15)
+        && isOptionalString(data, 'coverImage', 600000)
+        && isOptionalStringList(data, 'previousSlugs', 30)
+        && isOptionalTimestamp(data, 'publishedAt')
+        && data.showCommentAuthor is bool
+        && data.showCommentTimestamp is bool
+        && data.hasReviewGaps is bool
+        && isOptionalString(data, 'reviewGapNote', 2500)
+        && isOptionalString(data, 'essaySectionTitle', 200)
+        && isOptionalString(data, 'commentsSectionTitle', 200)
+        && isOptionalString(data, 'footnotesBoxTitle', 200)
+        && isOptionalString(data, 'footerNote', 300)
+        && data.scores is list
+        && data.scores.size() <= 12
+        && (data.scores.size() == 0 || data.scores[0] is map)
+        && isValidString(data.originalContent, 0, 30000)
+        && data.annotatedDoc is map
+        && data.annotatedDoc.keys().hasAll(['type', 'content'])
+        && data.annotatedDoc.type == 'doc'
+        && data.annotatedDoc.content is list
+        && data.annotatedDoc.content.size() <= 400
+        && isValidString(data.ownerId, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDraft(data, sampleId) {
+      return data.keys().hasAll([
+          'sampleId',
+          'data',
+          'comments',
+          'pendingRevisions',
+          'ownerId',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sampleId',
+          'data',
+          'comments',
+          'pendingRevisions',
+          'ownerId',
+          'updatedAt'
+        ])
+        && data.sampleId == sampleId
+        && data.data is map
+        && data.comments is list
+        && data.comments.size() <= 200
+        && data.pendingRevisions is list
+        && data.pendingRevisions.size() <= 200
+        && isValidString(data.ownerId, 1, 128)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, sampleId) {
+      return data.keys().hasAll([
+          'sampleId',
+          'commentType',
+          'content',
+          'sortOrder',
+          'needsReview',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sampleId',
+          'commentKey',
+          'commentType',
+          'quotedText',
+          'content',
+          'extraNote',
+          'extraTimestamp',
+          'sourceFootnote',
+          'author',
+          'timestampLabel',
+          'sortOrder',
+          'needsReview',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidString(data.sampleId, 1, 128)
+        && data.sampleId == sampleId
+        && isOptionalString(data, 'commentKey', 40)
+        && data.commentType in ['general', 'anchored', 'footnote']
+        && isOptionalString(data, 'quotedText', 1000)
+        && isValidString(data.content, 1, 5000)
+        && isOptionalString(data, 'extraNote', 1000)
+        && isOptionalString(data, 'extraTimestamp', 80)
+        && isOptionalString(data, 'sourceFootnote', 300)
+        && isOptionalString(data, 'author', 120)
+        && isOptionalString(data, 'timestampLabel', 80)
+        && data.sortOrder is number
+        && data.needsReview is bool
+        && isValidString(data.ownerId, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRevision(data, sampleId) {
+      return data.keys().hasAll([
+          'sampleId',
+          'revisionType',
+          'originalText',
+          'suggestedText',
+          'ownerId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'sampleId',
+          'revisionType',
+          'originalText',
+          'suggestedText',
+          'anchorId',
+          'note',
+          'ownerId',
+          'createdAt'
+        ])
+        && isValidString(data.sampleId, 1, 128)
+        && data.sampleId == sampleId
+        && data.revisionType in ['insert', 'delete', 'replace', 'highlight', 'note']
+        && isValidString(data.originalText, 0, 3000)
+        && isValidString(data.suggestedText, 0, 3000)
+        && isOptionalString(data, 'anchorId', 128)
+        && isOptionalString(data, 'note', 1000)
+        && isValidString(data.ownerId, 1, 128)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVersion(data, sampleId) {
+      return data.keys().hasAll([
+          'sampleId',
+          'versionLabel',
+          'trigger',
+          'changeSummary',
+          'sampleData',
+          'commentsSnapshot',
+          'ownerId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'sampleId',
+          'versionLabel',
+          'trigger',
+          'changeSummary',
+          'sampleData',
+          'commentsSnapshot',
+          'ownerId',
+          'createdAt'
+        ])
+        && data.sampleId == sampleId
+        && isValidString(data.versionLabel, 1, 120)
+        && data.trigger in ['publish', 'save-draft', 'restore-backup', 'manual']
+        && isValidString(data.changeSummary, 0, 400)
+        && data.sampleData is map
+        && data.commentsSnapshot is list
+        && data.commentsSnapshot.size() <= 200
+        && isValidString(data.ownerId, 1, 128)
+        && data.createdAt is timestamp;
+    }
+
+    function sampleIsPublished(sampleId) {
+      return exists(/databases/$(database)/documents/samples/$(sampleId))
+        && get(/databases/$(database)/documents/samples/$(sampleId)).data.status == 'published';
+    }
+
+    // Admin allowlist (PII-isolated; only admins or the user themselves can read)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isBootstrapAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isBootstrapAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if isBootstrapAdmin() && isValidId(uid);
+    }
+
+    // Portal categories (publicly readable, admin-managed)
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'name', 'slug', 'displayOrder', 'isVisible', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // Admin-only unpublished drafts for live published samples (isolates Save Draft from Public View)
+    match /sampleDrafts/{sampleId} {
+      allow get: if isAdmin() && isValidId(sampleId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(sampleId)
+        && isValidDraft(incoming(), sampleId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(sampleId)
+        && isValidDraft(incoming(), sampleId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(sampleId);
+    }
+
+    // Graded Writing samples (IELTS Writing & Ngữ văn)
+    match /samples/{sampleId} {
+      allow get: if isValidId(sampleId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(sampleId)
+        && isValidSample(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(sampleId)
+        && isValidSample(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'slug',
+          'domain',
+          'discipline',
+          'categoryLabel',
+          'taskType',
+          'shortDescription',
+          'subtitle',
+          'promptLabel',
+          'prompt',
+          'overallSummary',
+          'showScores',
+          'overallScore',
+          'status',
+          'displayOrder',
+          'isFeatured',
+          'featuredOnHome',
+          'featuredInPortal',
+          'featuredSecondaryOrder',
+          'topicTags',
+          'coverImage',
+          'previousSlugs',
+          'publishedAt',
+          'showCommentAuthor',
+          'showCommentTimestamp',
+          'hasReviewGaps',
+          'reviewGapNote',
+          'essaySectionTitle',
+          'commentsSectionTitle',
+          'footnotesBoxTitle',
+          'footerNote',
+          'scores',
+          'originalContent',
+          'annotatedDoc',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(sampleId);
+
+      // Comments belonging to a sample
+      match /comments/{commentId} {
+        allow get: if isValidId(sampleId) && isValidId(commentId) && (sampleIsPublished(sampleId) || isAdmin());
+        allow list: if isValidId(sampleId) && (sampleIsPublished(sampleId) || isAdmin());
+        allow create: if isAdmin()
+          && isValidId(sampleId)
+          && isValidId(commentId)
+          && isValidComment(incoming(), sampleId)
+          && exists(/databases/$(database)/documents/samples/$(sampleId))
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isAdmin()
+          && isValidId(sampleId)
+          && isValidId(commentId)
+          && isValidComment(incoming(), sampleId)
+          && incoming().sampleId == existing().sampleId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'commentKey',
+            'commentType',
+            'quotedText',
+            'content',
+            'extraNote',
+            'extraTimestamp',
+            'sourceFootnote',
+            'author',
+            'timestampLabel',
+            'sortOrder',
+            'needsReview',
+            'updatedAt'
+          ]);
+        allow delete: if isAdmin() && isValidId(sampleId) && isValidId(commentId);
+      }
+
+      // Revision history log (admin-only)
+      match /revisions/{revisionId} {
+        allow get: if isAdmin() && isValidId(sampleId) && isValidId(revisionId);
+        allow list: if isAdmin() && isValidId(sampleId);
+        allow create: if isAdmin()
+          && isValidId(sampleId)
+          && isValidId(revisionId)
+          && isValidRevision(incoming(), sampleId)
+          && exists(/databases/$(database)/documents/samples/$(sampleId))
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(sampleId) && isValidId(revisionId);
+      }
+
+      // Immutable version snapshots for safe rollback & history (admin-only)
+      match /versions/{versionId} {
+        allow get: if isAdmin() && isValidId(sampleId) && isValidId(versionId);
+        allow list: if isAdmin() && isValidId(sampleId);
+        allow create: if isAdmin()
+          && isValidId(sampleId)
+          && isValidId(versionId)
+          && isValidVersion(incoming(), sampleId)
+          && exists(/databases/$(database)/documents/samples/$(sampleId))
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(sampleId) && isValidId(versionId);
+      }
+    }
+  }
+}

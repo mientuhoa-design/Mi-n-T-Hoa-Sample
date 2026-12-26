@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tấn Tôn - Monde | Portfolio & Dịch Vụ Chuyên Môn</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts hỗ trợ đầy đủ tiếng Việt: 
+         1. Dancing Script (Viết tay uốn éo)
+         2. Mali (Viết tay tự nhiên không uốn éo)
+         3. Be Vietnam Pro (Chữ hiện đại tiêu chuẩn) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Dancing+Script:wght@600;700&family=Mali:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                        script: ['"Dancing Script"', 'cursive'],
+                        hand: ['"Mali"', 'cursive'],
+                    },
+                    colors: {
+                        botanical: {
+                            50: '#ECFDF5',
+                            100: '#D1FAE5',
+                            200: '#A7F3D0',
+                            300: '#6EE7B7',
+                            400: '#34D399',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065F46',
+                            900: '#064E3B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Hình nền thiên nhiên xanh tươi sáng kết hợp hiệu ứng ánh nắng dịu */
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            color: #1E293B;
+            background-color: #E8F8F0;
+            background-image: 
+                radial-gradient(at 10% 15%, rgba(167, 243, 208, 0.75) 0px, transparent 50%),
+                radial-gradient(at 88% 12%, rgba(187, 247, 208, 0.8) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(240, 253, 244, 0.85) 0px, transparent 60%),
+                radial-gradient(at 85% 85%, rgba(110, 231, 183, 0.55) 0px, transparent 50%),
+                radial-gradient(at 15% 88%, rgba(165, 243, 252, 0.55) 0px, transparent 50%),
+                url('https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Lớp phủ làm dịu hình nền để giữ Light Mode trong trẻo, dễ đọc */
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(240, 253, 244, 0.72) 0%, rgba(236, 253, 245, 0.65) 50%, rgba(224, 242, 254, 0.7) 100%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Thẻ kính mờ chủ đạo (Fresh Botanical Glass) */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.76);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 10px 32px -4px rgba(16, 185, 129, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, background 0.3s ease;
+        }
+
+        .glass-card-hover:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.88);
+            box-shadow: 0 18px 36px -6px rgba(16, 185, 129, 0.16), 0 6px 16px -3px rgba(15, 23, 42, 0.05);
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 4px 24px -4px rgba(16, 185, 129, 0.08);
+        }
+
+        /* Nút bấm gradient xanh lá tươi */
+        .btn-botanical {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: #FFFFFF;
+            box-shadow: 0 6px 18px -3px rgba(16, 185, 129, 0.4);
+            transition: all 0.25s ease;
+        }
+        .btn-botanical:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -3px rgba(16, 185, 129, 0.5);
+        }
+        .btn-botanical:active {
+            transform: translateY(0);
+        }
+
+        /* Hiệu ứng chuyển trang mượt mà */
+        .page-section {
+            display: none;
+            animation: pageFadeSlide 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes pageFadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Ghi chú kiểu Sticky Note viết tay */
+        .sticky-note {
+            background: linear-gradient(135deg, #FEF9C3 0%, #FEF08A 100%);
+            border: 1px solid rgba(253, 224, 71, 0.7);
+            box-shadow: 0 6px 14px -2px rgba(202, 138, 4, 0.12);
+        }
+        .sticky-note-mint {
+            background: linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%);
+            border: 1px solid rgba(134, 239, 172, 0.8);
+            box-shadow: 0 6px 14px -2px rgba(22, 163, 74, 0.12);
+        }
+
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(240, 253, 244, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.6);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-900">
+    <!-- Lớp phủ nền dịu nhẹ -->
+    <div class="bg-overlay"></div>
+
+    <!-- ===================================================================== -->
+    <!-- THANH ĐIỀU HƯỚNG NGANG TRÊN CÙNG (STICKY GLASS HEADER)                -->
+    <!-- ===================================================================== -->
+    <header class="glass-header sticky top-0 z-40 w-full">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <!-- Logo & Tên Thương Hiệu -->
+                <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl btn-botanical flex items-center justify-center font-script text-2xl font-bold shadow-md group-hover:rotate-6 transition-transform">
+                        M
+                    </div>
+                    <div>
+                        <span class="font-script text-2xl sm:text-3xl font-bold text-emerald-800 block leading-none">
+                            Tấn Tôn - Monde
+                        </span>
+                        <span class="font-hand text-xs text-emerald-600 tracking-wide block mt-0.5">
+                            Học thuật &amp; Chữa lành
+                        </span>
+                    </div>
+                </button>
+
+                <!-- Menu Ngang Desktop -->
+                <nav class="hidden md:flex items-center gap-1.5 bg-white/50 p-1.5 rounded-2xl border border-white/80" id="desktop-nav">
+                    <button data-page="home" onclick="navigateTo('home')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">Trang chủ</button>
+                    <button data-page="about" onclick="navigateTo('about')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">Giới thiệu</button>
+                    <button data-page="portfolio" onclick="navigateTo('portfolio')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">Hồ sơ &amp; Lưu trữ</button>
+                    <button data-page="services" onclick="navigateTo('services')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">Dịch vụ</button>
+                    <button data-page="booking" onclick="navigateTo('booking')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">Đặt lịch &amp; Liên hệ</button>
+                </nav>
+
+                <!-- Nút CTA Nhanh & Nút Menu Mobile -->
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateTo('booking')" class="hidden sm:inline-flex items-center gap-2 btn-botanical px-4 py-2.5 rounded-2xl text-sm font-semibold">
+                        <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+                        <span>Đặt lịch ngay</span>
+                    </button>
+                    
+                    <button onclick="toggleMobileMenu()" id="mobile-menu-btn" aria-label="Mở menu" class="md:hidden p-2.5 rounded-2xl bg-white/70 border border-white text-slate-700 hover:bg-emerald-50 transition-colors">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Xổ Xuống Cho Mobile -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-white/80 bg-white/90 backdrop-blur-xl px-4 pt-3 pb-5 space-y-1.5 shadow-lg">
+            <button data-page="home" onclick="navigateTo('home')" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-3">
+                <i data-lucide="home" class="w-4 h-4 text-emerald-600"></i> Trang chủ
+            </button>
+            <button data-page="about" onclick="navigateTo('about')" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-3">
+                <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i> Giới thiệu
+            </button>
+            <button data-page="portfolio" onclick="navigateTo('portfolio')" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-3">
+                <i data-lucide="folder-heart" class="w-4 h-4 text-emerald-600"></i> Hồ sơ &amp; Lưu trữ
+            </button>
+            <button data-page="services" onclick="navigateTo('services')" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-3">
+                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i> Dịch vụ &amp; Bảng giá
+            </button>
+            <button data-page="booking" onclick="navigateTo('booking')" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-3">
+                <i data-lucide="calendar-heart" class="w-4 h-4 text-emerald-600"></i> Đặt lịch &amp; Liên hệ
+            </button>
+            <div class="pt-2">
+                <button onclick="navigateTo('booking')" class="w-full btn-botanical py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4"></i> Đặt lịch dịch vụ ngay
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- NỘI DUNG CHÍNH (5 TRANG CHUYỂN ĐỔI MƯỢT MÀ)                           -->
+    <!-- ===================================================================== -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-24">
+
+        <!-- ================================================================= -->
+        <!-- TRANG 1: TRANG CHỦ (HOME)                                         -->
+        <!-- ================================================================= -->
+        <section id="page-home" class="page-section active space-y-8">
+            <!-- Hero Card -->
+            <div class="glass-card rounded-3xl p-6 sm:p-10 lg:p-12 relative overflow-hidden">
+                <!-- Họa tiết lá trang trí nhẹ -->
+                <div class="absolute -top-12 -right-12 w-48 h-48 bg-emerald-300/25 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-16 -left-12 w-56 h-56 bg-teal-300/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                    <div class="lg:col-span-8 space-y-5">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 font-hand text-sm">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="hero-badge">Sẵn sàng nhận lịch tháng này • HSSV Đa Nhiệm</span>
+                        </div>
+
+                        <div>
+                            <p class="font-script text-3xl sm:text-4xl text-emerald-600 mb-1" id="hero-greeting">
+                                Xin chào, mình là
+                            </p>
+                            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-800 tracking-tight" id="hero-name">
+                                Tấn Tôn - <span class="font-script text-emerald-600 font-bold text-5xl sm:text-6xl lg:text-7xl">Monde</span>
+                            </h1>
+                        </div>
+
+                        <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl" id="hero-tagline">
+                            Một người trẻ đồng hành cùng bạn trên hai hành trình: <strong>nâng cấp tư duy ngôn ngữ qua chấm &amp; sửa bài IELTS Writing</strong> và <strong>lắng nghe, gỡ rối tâm trí qua những trải bài Tarot chân thành</strong>.
+                        </p>
+
+                        <!-- Ghi chú viết tay nhỏ -->
+                        <div class="sticky-note-mint inline-block px-4 py-2 rounded-2xl -rotate-1">
+                            <p class="font-hand text-sm sm:text-base text-emerald-900" id="hero-handnote">
+                                ✎ "Chỉnh từng câu chữ cho sắc sảo, trải từng lá bài cho nhẹ lòng."
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 pt-2">
+                            <button onclick="navigateTo('services')" class="btn-botanical px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base flex items-center gap-2">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                <span>Khám phá dịch vụ</span>
+                            </button>
+                            <button onclick="navigateTo('booking')" class="px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base bg-white/80 hover:bg-white text-emerald-800 border border-emerald-200 shadow-sm transition-all flex items-center gap-2">
+                                <i data-lucide="calendar-plus" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Đặt lịch ngay</span>
+                            </button>
+                            <button onclick="navigateTo('portfolio')" class="px-5 py-3.5 rounded-2xl font-medium text-sm text-slate-600 hover:text-emerald-700 hover:bg-white/60 transition-all flex items-center gap-1.5">
+                                <span>Xem bài mẫu &amp; hồ sơ</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Khung Avatar / Thẻ Định Vị Cá Nhân -->
+                    <div class="lg:col-span-4 flex justify-center">
+                        <div class="glass-card rounded-3xl p-5 w-full max-w-xs text-center space-y-4 border-2 border-white">
+                            <div class="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-200 via-teal-100 to-lime-100 flex items-center justify-center shadow-inner border-2 border-white">
+                                <img id="hero-avatar" src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=500&q=80" 
+                                     onerror="this.onerror=null; this.src='https://placehold.co/300x300/D1FAE5/065F46?text=Monde';"
+                                     alt="Tấn Tôn - Monde" class="w-full h-full object-cover">
+                            </div>
+                            <div>
+                                <h2 class="font-bold text-lg text-slate-800">Tấn Tôn - Monde</h2>
+                                <p class="font-hand text-sm text-emerald-700">IELTS Writing Reviewer • Tarot Reader</p>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-1.5 text-xs">
+                                <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/70">#IELTSWriting</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-teal-50 text-teal-700 font-medium border border-teal-200/70">#TarotHealing</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-lime-50 text-lime-800 font-medium border border-lime-200/70">#HSSVNăngĐộng</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bento Grid Điểm Nhấn & Số Liệu -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="home-stats-grid">
+                <!-- Render tự động từ SITE_DATA -->
+            </div>
+
+            <!-- Dịch Vụ Nổi Bật -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
+                    <div>
+                        <span class="font-hand text-emerald-700 text-base">✦ Chuyên môn cốt lõi</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">Dịch vụ nổi bật của mình</h2>
+                    </div>
+                    <button onclick="navigateTo('services')" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">
+                        <span>Xem toàn bộ bảng giá &amp; gói dịch vụ</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="home-featured-services">
+                    <!-- Render tự động từ SITE_DATA -->
+                </div>
+            </div>
+
+            <!-- Cảm Nhận Khách Hàng Mẫu -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="font-hand text-emerald-700 text-base">✎ Góc lưu bút</span>
+                        <h2 class="text-2xl font-bold text-slate-800">Phản hồi từ những người đã đồng hành</h2>
+                    </div>
+                    <span class="font-hand text-xs sm:text-sm px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 self-start sm:self-auto">
+                        Khung mẫu — Dễ dàng cập nhật thêm
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="home-testimonials">
+                    <!-- Render tự động từ SITE_DATA -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TRANG 2: GIỚI THIỆU (ABOUT)                                       -->
+        <!-- ================================================================= -->
+        <section id="page-about" class="page-section space-y-8">
+            <div class="glass-card rounded-3xl p-6 sm:p-10 space-y-6">
+                <div class="max-w-3xl space-y-3">
+                    <span class="font-hand text-emerald-700 text-lg">✦ Câu chuyện của mình</span>
+                    <h1 class="text-3xl sm:text-4xl font-bold text-slate-800">
+                        Chào bạn, mình là <span class="font-script text-4xl sm:text-5xl text-emerald-600">Tấn Tôn - Monde</span>
+                    </h1>
+                    <p class="text-slate-600 leading-relaxed text-base sm:text-lg" id="about-intro">
+                        Hiện tại mình đang là học sinh/sinh viên, nhưng song song với việc học trên trường, mình nghiêm túc theo đuổi con đường làm dịch vụ chuyên môn độc lập. Với mình, sự trẻ trung không đồng nghĩa với thiếu chỉn chu — ngược lại, nó giúp mình thấu hiểu tâm lý người học, người trẻ và mang đến góc nhìn gần gũi, thực tế nhất.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                    <div class="bg-white/60 rounded-2xl p-5 border border-white space-y-2">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <i data-lucide="pen-tool" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">Góc độ Học thuật (IELTS Writing)</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Mình tập trung vào việc sửa bài theo hướng <strong>giải thích cặn kẽ tư duy lập luận (TR &amp; CC)</strong> và nâng cấp từ vựng/ngữ pháp tự nhiên, tránh học vẹt mẫu câu sáo rỗng để bạn thực sự hiểu vì sao mình sai và cách nâng band bền vững.
+                        </p>
+                    </div>
+
+                    <div class="bg-white/60 rounded-2xl p-5 border border-white space-y-2">
+                        <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
+                            <i data-lucide="moon-star" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">Góc độ Tinh thần (Tarot &amp; Định hướng)</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Tarot với mình không phải bói toán mê tín, mà là <strong>chiếc gương phản chiếu nội tâm</strong>. Mình đọc bài với thái độ tôn trọng, bảo mật thông tin tuyệt đối, giúp bạn bình tâm nhìn rõ vấn đề và tự đưa ra lựa chọn sáng suốt.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline & Kỹ năng -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Cột Timeline -->
+                <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                    <div>
+                        <span class="font-hand text-emerald-700">✎ Dấu mốc hành trình</span>
+                        <h2 class="text-2xl font-bold text-slate-800">Học tập, Hoạt động &amp; Làm dịch vụ</h2>
+                    </div>
+
+                    <div class="relative border-l-2 border-emerald-300 ml-3 space-y-6" id="about-timeline">
+                        <!-- Render tự động từ SITE_DATA -->
+                    </div>
+                </div>
+
+                <!-- Cột Kỹ năng & Góc Nhúng Media -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+                        <div>
+                            <span class="font-hand text-emerald-700">✦ Thế mạnh</span>
+                            <h2 class="text-2xl font-bold text-slate-800">Kỹ năng &amp; Công cụ</h2>
+                        </div>
+                        <div class="space-y-4" id="about-skills">
+                            <!-- Render tự động từ SITE_DATA -->
+                        </div>
+                    </div>
+
+                    <!-- Khung Nhúng Media / Góc Chia Sẻ -->
+                    <div class="glass-card rounded-3xl p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="font-hand text-emerald-700 text-base">♫ Góc thư giãn &amp; Tài liệu</span>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">Khung mở rộng</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">Không gian âm thanh / Ghi âm giới thiệu</h3>
+                        <p class="text-sm text-slate-600">
+                            Bạn có thể gắn link Spotify playlist học bài, video giới thiệu YouTube hoặc file tài liệu hướng dẫn viết IELTS tại khung này.
+                        </p>
+                        <div class="bg-white/75 rounded-2xl p-4 border border-emerald-100 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <button onclick="toggleDemoAudio()" id="audio-play-btn" class="w-11 h-11 rounded-2xl btn-botanical flex items-center justify-center shrink-0">
+                                    <i data-lucide="play" class="w-5 h-5"></i>
+                                </button>
+                                <div>
+                                    <p class="font-semibold text-sm text-slate-800" id="audio-title">Nhạc nền thư giãn: Khu vườn buổi sáng</p>
+                                    <p class="font-hand text-xs text-slate-500" id="audio-status">Bấm để nghe thử giai điệu nhẹ (Web Audio)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TRANG 3: HỒ SƠ & LƯU TRỮ (PORTFOLIO & ARCHIVE)                    -->
+        <!-- ================================================================= -->
+        <section id="page-portfolio" class="page-section space-y-6">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="font-hand text-emerald-700 text-base">✦ Lưu trữ &amp; Minh chứng năng lực</span>
+                    <h1 class="text-3xl font-bold text-slate-800">Hồ sơ, Bài chữa mẫu &amp; Thành tích</h1>
+                    <p class="text-sm sm:text-base text-slate-600 mt-1">
+                        Bấm vào từng thẻ để xem chi tiết cách mình phân tích bài viết, mẫu trải bài hoặc các dự án cá nhân.
+                    </p>
+                </div>
+
+                <!-- Bộ Lọc Danh Mục -->
+                <div class="flex flex-wrap gap-2" id="portfolio-filters">
+                    <!-- Render tự động -->
+                </div>
+            </div>
+
+            <!-- Lưới Thẻ Hồ Sơ -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="portfolio-grid">
+                <!-- Render tự động từ SITE_DATA -->
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TRANG 4: DỊCH VỤ & BẢNG GIÁ (SERVICES)                            -->
+        <!-- ================================================================= -->
+        <section id="page-services" class="page-section space-y-8">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <span class="font-hand text-emerald-700 text-base">✦ Đồng hành chuyên môn</span>
+                        <h1 class="text-3xl font-bold text-slate-800">Dịch vụ &amp; Khung gói đăng ký</h1>
+                        <p class="text-slate-600 text-sm sm:text-base mt-1 max-w-2xl">
+                            Chọn nhóm dịch vụ bạn đang quan tâm. Các gói dưới đây được thiết kế linh hoạt và có thể tùy chỉnh thêm theo nhu cầu thực tế của bạn.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tab Phân Nhóm Dịch Vụ -->
+                <div class="flex flex-wrap gap-2 pt-2" id="service-category-tabs">
+                    <!-- Render tự động từ SITE_DATA -->
+                </div>
+            </div>
+
+            <!-- Danh Sách Các Gói Dịch Vụ Theo Nhóm Đang Chọn -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="service-packages-grid">
+                <!-- Render tự động từ SITE_DATA -->
+            </div>
+
+            <!-- Quy Trình Làm Việc 4 Bước -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                <div>
+                    <span class="font-hand text-emerald-700 text-base">✎ Rõ ràng &amp; Minh bạch</span>
+                    <h2 class="text-2xl font-bold text-slate-800">Quy trình làm việc 4 bước</h2>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white/65 rounded-2xl p-5 border border-white space-y-2">
+                        <span class="font-hand text-2xl font-bold text-emerald-600">01.</span>
+                        <h3 class="font-bold text-slate-800">Gửi yêu cầu</h3>
+                        <p class="text-sm text-slate-600">Chọn gói dịch vụ phù hợp và điền thông tin tại mục Đặt lịch.</p>
+                    </div>
+                    <div class="bg-white/65 rounded-2xl p-5 border border-white space-y-2">
+                        <span class="font-hand text-2xl font-bold text-emerald-600">02.</span>
+                        <h3 class="font-bold text-slate-800">Xác nhận &amp; Trao đổi</h3>
+                        <p class="text-sm text-slate-600">Mình phản hồi xác nhận khung giờ, nhận bài viết hoặc câu hỏi Tarot.</p>
+                    </div>
+                    <div class="bg-white/65 rounded-2xl p-5 border border-white space-y-2">
+                        <span class="font-hand text-2xl font-bold text-emerald-600">03.</span>
+                        <h3 class="font-bold text-slate-800">Thực hiện chuyên môn</h3>
+                        <p class="text-sm text-slate-600">Chấm sửa chi tiết trên Google Docs hoặc tiến hành phiên trải bài đúng hẹn.</p>
+                    </div>
+                    <div class="bg-white/65 rounded-2xl p-5 border border-white space-y-2">
+                        <span class="font-hand text-2xl font-bold text-emerald-600">04.</span>
+                        <h3 class="font-bold text-slate-800">Trả kết quả &amp; Giải đáp</h3>
+                        <p class="text-sm text-slate-600">Gửi file nhận xét / tổng kết phiên và hỗ trợ giải đáp thắc mắc sau buổi.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Câu Hỏi Thường Gặp (FAQ Accordion) -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+                <div>
+                    <span class="font-hand text-emerald-700 text-base">? Giải đáp nhanh</span>
+                    <h2 class="text-2xl font-bold text-slate-800">Câu hỏi thường gặp (FAQ)</h2>
+                </div>
+                <div class="space-y-3" id="faq-list">
+                    <!-- Render tự động từ SITE_DATA -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TRANG 5: ĐẶT LỊCH & LIÊN HỆ (BOOKING & CONTACT)                   -->
+        <!-- ================================================================= -->
+        <section id="page-booking" class="page-section space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Form Đặt Lịch Dịch Vụ (7 cột) -->
+                <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                    <div>
+                        <span class="font-hand text-emerald-700 text-base">✦ Bắt đầu đồng hành</span>
+                        <h1 class="text-3xl font-bold text-slate-800">Đặt lịch &amp; Đăng ký dịch vụ</h1>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Điền thông tin bên dưới để tạo phiếu đăng ký nhanh. Sau khi bấm xác nhận, bạn có thể sao chép nội dung để gửi trực tiếp cho mình qua Messenger/Zalo.
+                        </p>
+                    </div>
+
+                    <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tên hoặc Biệt danh của bạn *</label>
+                                <input type="text" id="book-name" required placeholder="VD: Minh Anh / Bạn Mây..."
+                                    class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kênh liên hệ ưu tiên *</label>
+                                <select id="book-channel" class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all">
+                                    <option value="Facebook Messenger">Facebook Messenger</option>
+                                    <option value="Zalo">Zalo</option>
+                                    <option value="Email">Email</option>
+                                    <option value="Discord / Instagram">Discord / Instagram</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Link trang cá nhân / SĐT Zalo / Email nhận phản hồi *</label>
+                            <input type="text" id="book-contact-id" required placeholder="VD: fb.com/tenban hoặc 09xx.xxx.xxx hoặc email@..."
+                                class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Mảng dịch vụ *</label>
+                                <select id="book-category" onchange="updateBookingPackageOptions()" class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all">
+                                    <!-- Render tự động -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Gói dịch vụ mong muốn *</label>
+                                <select id="book-package" class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all">
+                                    <!-- Render tự động -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Khung thời gian mong muốn / Deadline trả bài</label>
+                            <input type="text" id="book-time" placeholder="VD: Tối thứ 5 tuần này (20h) hoặc Cần nhận bài sửa trước Chủ nhật..."
+                                class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Ghi chú / Link Google Docs bài viết / Bối cảnh câu hỏi</label>
+                            <textarea id="book-note" rows="3" placeholder="Chia sẻ ngắn gọn mục tiêu band điểm, đề bài IELTS hoặc chủ đề bạn muốn trải bài Tarot..."
+                                class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full btn-botanical py-3.5 rounded-2xl font-semibold text-base flex items-center justify-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            <span>Tạo phiếu đặt lịch ngay</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Cột Thông Tin Liên Hệ & Nguyên Tắc Bảo Mật (5 cột) -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+                        <div>
+                            <span class="font-hand text-emerald-700 text-base">✎ Kết nối trực tiếp</span>
+                            <h2 class="text-2xl font-bold text-slate-800">Kênh liên hệ công khai</h2>
+                            <p class="text-sm text-slate-600 mt-1">Bấm vào từng kênh để sao chép nhanh thông tin liên hệ.</p>
+                        </div>
+
+                        <div class="space-y-3" id="contact-channels-list">
+                            <!-- Render tự động từ SITE_DATA -->
+                        </div>
+                    </div>
+
+                    <!-- Cam kết quyền riêng tư & Nguyên tắc dịch vụ -->
+                    <div class="glass-card rounded-3xl p-6 space-y-3">
+                        <div class="flex items-center gap-2 text-emerald-800 font-bold">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600"></i>
+                            <h3>Nguyên tắc &amp; Quyền riêng tư</h3>
+                        </div>
+                        <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside leading-relaxed">
+                            <li><strong>Bảo mật tuyệt đối:</strong> Mọi nội dung câu chuyện Tarot và bài viết cá nhân đều được giữ kín, không chia sẻ công khai nếu chưa có sự đồng ý của bạn.</li>
+                            <li><strong>Ranh giới lành mạnh:</strong> Tarot mang tính định hướng tinh thần, không thay thế tư vấn y tế, pháp lý hay tài chính chuyên sâu.</li>
+                            <li><strong>Lịch làm việc linh hoạt:</strong> Vì mình vẫn đang theo học chính khóa, khung giờ phản hồi nhanh nhất là vào buổi tối và cuối tuần.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- FOOTER                                                                -->
+    <!-- ===================================================================== -->
+    <footer class="glass-header border-t border-white/80 py-6 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-600">
+            <div class="flex items-center gap-2">
+                <span class="font-script text-2xl font-bold text-emerald-700">Tấn Tôn - Monde</span>
+                <span>•</span>
+                <span class="font-hand">Xanh tươi, chân thành &amp; chỉn chu.</span>
+            </div>
+            <p class="text-xs text-slate-500">
+                © 2026 Tấn Tôn - Monde. Thiết kế tối ưu để mở rộng dài hạn.
+            </p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- NÚT NỔI GÓC DƯỚI: CÔNG CỤ QUẢN LÝ & THÊM/BỚT DỊCH VỤ NHANH            -->
+    <!-- ===================================================================== -->
+    <button onclick="openAdminDrawer()" class="fixed bottom-5 right-5 z-40 glass-card hover:bg-white px-4 py-3 rounded-2xl shadow-lg border border-emerald-200 flex items-center gap-2 text-sm font-semibold text-emerald-800 transition-all hover:scale-105">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-600"></i>
+        <span>Tùy chỉnh khung nhanh</span>
+    </button>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL CHI TIẾT HỒ SƠ / DỰ ÁN (PORTFOLIO MODAL)                        -->
+    <!-- ===================================================================== -->
+    <div id="portfolio-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+        <div class="glass-card bg-white/95 rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 relative max-h-[90vh] overflow-y-auto shadow-2xl">
+            <button onclick="closePortfolioModal()" class="absolute top-5 right-5 p-2 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="portfolio-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL XÁC NHẬN ĐẶT LỊCH & SAO CHÉP PHIẾU                              -->
+    <!-- ===================================================================== -->
+    <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+        <div class="glass-card bg-white/95 rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 relative shadow-2xl">
+            <button onclick="closeBookingModal()" class="absolute top-5 right-5 p-2 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-600 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="sparkles" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-800">Đã tạo phiếu đăng ký!</h3>
+                <p class="text-sm text-slate-600">
+                    Bạn hãy bấm <strong>"Sao chép phiếu đăng ký"</strong> bên dưới và dán gửi cho <strong>Tấn Tôn - Monde</strong> qua Messenger hoặc Zalo nhé.
+                </p>
+            </div>
+            <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
+                <pre id="booking-summary-text" class="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="copyBookingSummary()" class="flex-1 btn-botanical py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Sao chép phiếu đăng ký</span>
+                </button>
+                <button onclick="closeBookingModal()" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- DRAWER TÙY CHỈNH KHUNG DỮ LIỆU NHANH (THÊM / XÓA DỊCH VỤ DỄ DÀNG)     -->
+    <!-- ===================================================================== -->
+    <div id="admin-drawer" class="fixed inset-0 z-50 hidden items-center justify-end bg-slate-900/35 backdrop-blur-xs">
+        <div class="bg-white/95 backdrop-blur-xl w-full max-w-md h-full p-6 overflow-y-auto shadow-2xl border-l border-emerald-100 space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div>
+                    <span class="font-hand text-emerald-600 text-sm">Chế độ thử nghiệm trực tiếp</span>
+                    <h3 class="font-bold text-lg text-slate-800">Thêm / Bớt Khung Dịch Vụ</h3>
+                </div>
+                <button onclick="closeAdminDrawer()" class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="sticky-note-mint p-4 rounded-2xl text-xs text-emerald-900 space-y-1">
+                <p class="font-semibold">💡 Mẹo dành cho Tấn Tôn - Monde:</p>
+                <p>Bạn có thể thử thêm hoặc xóa gói dịch vụ ngay tại đây để xem giao diện tự động cập nhật. Khi muốn lưu vĩnh viễn vào mã nguồn, chỉ cần chỉnh biến <code class="bg-white/80 px-1 rounded">SITE_DATA</code> ở đầu thẻ <code class="bg-white/80 px-1 rounded">&lt;script&gt;</code>!</p>
+            </div>
+
+            <!-- Form thêm nhanh gói dịch vụ mới -->
+            <form onsubmit="addQuickServicePackage(event)" class="space-y-3 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/70">
+                <h4 class="font-bold text-sm text-slate-800">+ Thêm gói dịch vụ mới</h4>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Thuộc nhóm dịch vụ</label>
+                    <select id="admin-cat-select" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Tên gói dịch vụ</label>
+                    <input type="text" id="admin-pkg-name" required placeholder="VD: Gói Chấm Cấp Tốc 24h" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Mức phí hiển thị</label>
+                        <input type="text" id="admin-pkg-price" required placeholder="VD: 80.000đ / bài" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Thời gian trả</label>
+                        <input type="text" id="admin-pkg-time" required placeholder="VD: Trong 24h" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Quyền lợi (mỗi dòng 1 ý)</label>
+                    <textarea id="admin-pkg-features" rows="3" required placeholder="Sửa lỗi ngữ pháp & từ vựng&#10;Nhận xét chi tiết 4 tiêu chí&#10;Hỗ trợ hỏi đáp sau chấm" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm"></textarea>
+                </div>
+                <button type="submit" class="w-full btn-botanical py-2.5 rounded-xl text-sm font-semibold">
+                    Thêm vào website
+                </button>
+            </form>
+
+            <!-- Danh sách gói hiện có để xóa nhanh -->
+            <div class="space-y-2">
+                <h4 class="font-bold text-sm text-slate-800">Danh sách gói đang hiển thị</h4>
+                <div id="admin-package-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo Toast nhỏ gọn thay cho alert() -->
+    <div id="toast-box" class="fixed top-24 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-emerald-800 text-white text-sm font-medium shadow-xl transition-all">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-300"></i>
+        <span id="toast-message">Đã sao chép!</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: DỮ LIỆU TẬP TRUNG (SITE_DATA) & LOGIC TƯƠNG TÁC           -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * ===================================================================
+         * CẤU HÌNH DỮ LIỆU TRUNG TÂM (SITE_DATA)
+         * Bạn chỉ cần thêm, sửa hoặc xóa các mục trong biến này để cập nhật
+         * toàn bộ nội dung trên website một cách dễ dàng!
+         * ===================================================================
+         */
+        const SITE_DATA = {
+            // 1. Điểm nhấn & Số liệu trên Trang chủ
+            stats: [
+                { number: "02", label: "Mảng chuyên môn", note: "IELTS & Tarot", icon: "layers" },
+                { number: "100%", label: "Tâm huyết & Bảo mật", note: "Đồng hành 1-1", icon: "heart-handshake" },
+                { number: "24-48h", label: "Thời gian phản hồi", note: "Đúng hẹn, rõ ràng", icon: "clock" },
+                { number: "HSSV", label: "Góc nhìn trẻ trung", note: "Gần gũi, thực tế", icon: "sprout" }
+            ],
+
+            // 2. Các nhóm dịch vụ & gói dịch vụ (Có thể thêm nhóm mới hoặc thêm/bớt gói tùy ý)
+            serviceCategories: [
+                {
+                    id: "ielts",
+                    name: "Chấm & Sửa bài IELTS",
+                    shortDesc: "Sửa bài Writing Task 1 & Task 2 chi tiết theo 4 tiêu chí chấm thi, nâng cấp tư duy lập luận và diễn đạt tự nhiên.",
+                    icon: "pen-tool",
+                    badge: "Học thuật",
+                    packages: [
+                        {
+                            id: "ielts-basic",
+                            name: "Gói Cơ Bản (Task 1 hoặc Task 2)",
+                            price: "Liên hệ / Khung giá mẫu",
+                            turnaround: "Trả bài trong 48h",
+                            popular: false,
+                            features: [
+                                "Chấm điểm ước lượng chi tiết theo 4 tiêu chí (TR, CC, LR, GRA)",
+                                "Sửa lỗi ngữ pháp, chính tả và dùng từ chưa tự nhiên",
+                                "Gợi ý hướng cải thiện bố cục đoạn văn",
+                                "Trả file nhận xét trực quan trên Google Docs"
+                            ]
+                        },
+                        {
+                            id: "ielts-pro",
+                            name: "Gói Chuyên Sâu & Viết Lại Câu",
+                            price: "Khung giá mẫu (Đề xuất)",
+                            turnaround: "Trả bài trong 24-36h",
+                            popular: true,
+                            features: [
+                                "Đầy đủ quyền lợi của Gói Cơ Bản",
+                                "Viết lại (Rewrite) các câu diễn đạt lủng củng lên band cao hơn",
+                                "Cung cấp ngân hàng từ vựng & collocations theo đúng đề bài",
+                                "Hỗ trợ giải đáp thắc mắc 1-1 sau khi nhận bài sửa"
+                            ]
+                        },
+                        {
+                            id: "ielts-combo",
+                            name: "Gói Lộ Trình 4 Bài Kèm Theo Dõi",
+                            price: "Ưu đãi theo combo",
+                            turnaround: "Linh hoạt theo tuần",
+                            popular: false,
+                            features: [
+                                "Áp dụng cho cả Task 1 và Task 2 (tùy chọn tỷ lệ)",
+                                "Theo dõi tiến độ cải thiện lỗi sai lặp lại qua từng bài",
+                                "Gợi ý dàn ý (Brainstorming) trước khi viết cho 2 đề",
+                                "Ưu tiên xếp lịch trả bài sớm"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: "tarot",
+                    name: "Trải bài Tarot & Định hướng",
+                    shortDesc: "Không gian lắng nghe an toàn, giải mã thông điệp qua từng lá bài giúp bạn gỡ rối cảm xúc và định hướng bước tiếp theo.",
+                    icon: "sparkles",
+                    badge: "Chữa lành",
+                    packages: [
+                        {
+                            id: "tarot-quick",
+                            name: "Gói Gỡ Rối Nhanh (1-2 Câu Hỏi)",
+                            price: "Khung giá mẫu",
+                            turnaround: "Trả kết quả qua tin nhắn / ghi âm",
+                            popular: false,
+                            features: [
+                                "Tập trung vào 1 vấn đề cụ thể đang băn khoăn",
+                                "Chụp rõ trải bài & phân tích chi tiết ý nghĩa từng lá",
+                                "Gửi tóm tắt lời khuyên hành động thực tế",
+                                "Bảo mật thông tin câu chuyện 100%"
+                            ]
+                        },
+                        {
+                            id: "tarot-deep",
+                            name: "Phiên Trải Bài Chuyên Sâu (30-45 Phút)",
+                            price: "Khung giá mẫu (Đề xuất)",
+                            turnaround: "Call trực tiếp hoặc Chat tương tác",
+                            popular: true,
+                            features: [
+                                "Không giới hạn câu hỏi trong 1 chủ đề lớn (Học tập / Tình cảm / Định hướng)",
+                                "Trải bài tổng quan năng lượng hiện tại & lời khuyên",
+                                "Tương tác hỏi đáp hai chiều xuyên suốt phiên",
+                                "Gửi lại ảnh trải bài + ghi chú tổng kết sau phiên"
+                            ]
+                        },
+                        {
+                            id: "tarot-month",
+                            name: "Trải Bài Tổng Quan Tháng Mới",
+                            price: "Khung giá mẫu",
+                            turnaround: "Đặt lịch đầu/cuối tháng",
+                            popular: false,
+                            features: [
+                                "Xem tổng quan các khía cạnh: Học tập/Công việc, Mối quan hệ, Tinh thần",
+                                "Thông điệp cảnh báo điều cần lưu ý trong tháng",
+                                "1 lá bài lời khuyên chủ đạo dành riêng cho bạn",
+                                "Kèm 1 câu hỏi phụ đi sâu vào khía cạnh bạn quan tâm nhất"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: "other",
+                    name: "Dịch vụ Mở rộng / Khung chờ",
+                    shortDesc: "Khu vực dự phòng để Tấn Tôn - Monde bổ sung thêm các dịch vụ mới trong tương lai (VD: Biên tập nội dung, Tư vấn học tập...).",
+                    icon: "folder-plus",
+                    badge: "Sắp ra mắt",
+                    packages: [
+                        {
+                            id: "other-custom",
+                            name: "Yêu cầu Hỗ trợ Riêng / Hợp tác Dự án",
+                            price: "Thỏa thuận linh hoạt",
+                            turnaround: "Trao đổi trực tiếp",
+                            popular: false,
+                            features: [
+                                "Khung mở sẵn sàng cho các dịch vụ chuyên môn mới",
+                                "Hợp tác dự án học thuật, CLB hoặc sáng tạo nội dung",
+                                "Bạn có thể dễ dàng sửa tên gói này trong phần Tùy chỉnh"
+                            ]
+                        }
+                    ]
+                }
+            ],
+
+            // 3. Hồ sơ & Lưu trữ (Portfolio & Archive)
+            portfolioItems: [
+                {
+                    id: 1,
+                    category: "ielts",
+                    categoryLabel: "IELTS & Học thuật",
+                    title: "Bài chữa mẫu: IELTS Writing Task 2 (Chủ đề Giáo dục)",
+                    summary: "Phân tích lỗi lập luận thiếu liên kết và cách nâng cấp từ vựng từ Band 6.0 lên 7.5+.",
+                    date: "Mẫu chuyên môn",
+                    tags: ["Task 2", "Coherence & Cohesion", "Band 7.5+"],
+                    detail: "Trong bài viết mẫu này, người viết gặp vấn đề ở việc đưa ví dụ quá chung chung khiến tiêu chí Task Response bị chững lại ở 6.0. Mình đã hướng dẫn cách triển khai theo cấu trúc Luận điểm -> Giải thích nguyên nhân -> Hệ quả cụ thể, đồng thời thay thế các cụm từ lặp lại bằng collocations tự nhiên."
+                },
+                {
+                    id: 2,
+                    category: "ielts",
+                    categoryLabel: "IELTS & Học thuật",
+                    title: "Bài chữa mẫu: IELTS Writing Task 1 (Biểu đồ đường)",
+                    summary: "Cách nhóm số liệu thông minh trong phần Overview và tránh liệt kê máy móc.",
+                    date: "Mẫu chuyên môn",
+                    tags: ["Task 1", "Line Graph", "Data Grouping"],
+                    detail: "Nhiều bạn thường mô tả từng năm một dẫn đến bài viết dài nhưng thiếu điểm nhấn. Bản sửa mẫu này minh họa cách chia 2 đoạn Body theo xu hướng tăng/giảm tương phản, giúp bài viết súc tích trong khoảng 175 từ."
+                },
+                {
+                    id: 3,
+                    category: "tarot",
+                    categoryLabel: "Tarot & Sáng tạo",
+                    title: "Cấu trúc trải bài: Gỡ rối áp lực đồng trang lứa (Peer Pressure)",
+                    summary: "Spread 5 lá giúp nhận diện nguyên nhân cốt lõi của sự lo âu và tìm lại nhịp độ riêng.",
+                    date: "Góc Tarot",
+                    tags: ["Tarot Spread", "Định hướng", "HSSV"],
+                    detail: "Cấu trúc trải bài do mình thiết kế gồm 5 vị trí: (1) Điều khiến bạn thấy mình đang chậm lại, (2) Giá trị thật sự bạn đang sở hữu, (3) Kỳ vọng bên ngoài cần buông bỏ, (4) Bước đi nhỏ nên làm ngay tuần này, (5) Thông điệp động viên."
+                },
+                {
+                    id: 4,
+                    category: "project",
+                    categoryLabel: "Dự án & Thành tích",
+                    title: "Hồ sơ Hoạt động & Thành tích Cá nhân (Khung mẫu)",
+                    summary: "Nơi lưu trữ các chứng chỉ ngôn ngữ, giải thưởng học thuật và dự án cộng đồng đã tham gia.",
+                    date: "Cập nhật 2026",
+                    tags: ["Chứng chỉ", "Hoạt động", "Portfolio"],
+                    detail: "Đây là khung lưu trữ sẵn sàng để bạn điền các thành tích nổi bật của bản thân (ví dụ: điểm số IELTS, giải thưởng học sinh giỏi, vai trò điều phối dự án/CLB...). Mỗi mục đều có thể đính kèm link minh chứng hoặc hình ảnh."
+                }
+            ],
+
+            // 4. Cảm nhận khách hàng mẫu
+            testimonials: [
+                {
+                    name: "Bạn Minh Thư",
+                    role: "Học sinh lớp 12 • Sửa bài IELTS",
+                    quote: "Anh Tôn sửa bài cực kỳ có tâm luôn ạ, không chỉ gạch lỗi sai mà còn giải thích rõ vì sao viết vậy chưa tự nhiên và gợi ý cách diễn đạt mượt hơn hẳn."
+                },
+                {
+                    name: "Bạn Hoàng Nam",
+                    role: "Sinh viên năm nhất • Trải bài Tarot",
+                    quote: "Lúc đang rối bời chuyện chọn ngành học, phiên trải bài với Monde giúp mình bình tĩnh lại rất nhiều. Giọng nhẹ nhàng, phân tích thực tế chứ không hề mơ hồ."
+                },
+                {
+                    name: "Bạn Khánh Linh",
+                    role: "Khách hàng Combo Writing",
+                    quote: "Mình thích nhất là phần ghi chú nhắc lỗi lặp lại sau mỗi bài. Nhờ vậy mà qua 4 bài mình tự tránh được mấy lỗi ngữ pháp hay mắc phải trước đây."
+                }
+            ],
+
+            // 5. Timeline Trang Giới thiệu
+            timeline: [
+                {
+                    time: "Hiện tại (2026)",
+                    title: "Vận hành dịch vụ cá nhân Tấn Tôn - Monde",
+                    desc: "Cung cấp dịch vụ chấm/sửa bài IELTS Writing và trải bài Tarot định hướng cho học sinh, sinh viên và người đi làm trẻ."
+                },
+                {
+                    time: "Giai đoạn tích lũy",
+                    title: "Rèn luyện chuyên môn ngôn ngữ & Nghiên cứu Tarot",
+                    desc: "Trau dồi kỹ năng viết học thuật, tư duy phản biện song song với việc tìm hiểu biểu tượng học và tâm lý lắng nghe."
+                },
+                {
+                    time: "Khởi đầu",
+                    title: "Tham gia các hoạt động học thuật & Hỗ trợ bạn bè",
+                    desc: "Bắt đầu từ việc giúp đỡ bạn bè sửa bài luận tiếng Anh và lắng nghe, chia sẻ câu chuyện hằng ngày."
+                }
+            ],
+
+            // 6. Kỹ năng Trang Giới thiệu
+            skills: [
+                { name: "Phân tích & Sửa bài IELTS Writing", level: 92 },
+                { name: "Lắng nghe & Giải mã thông điệp Tarot", level: 90 },
+                { name: "Giao tiếp & Truyền đạt dễ hiểu", level: 95 },
+                { name: "Quản lý thời gian & Đúng hạn", level: 88 }
+            ],
+
+            // 7. Câu hỏi thường gặp (FAQ)
+            faqs: [
+                {
+                    q: "Mình chưa từng viết bài IELTS hoàn chỉnh thì có đăng ký sửa bài được không?",
+                    a: "Hoàn toàn được nhé! Bạn có thể gửi bài viết nháp hoặc dàn ý bạn đã chuẩn bị, mình sẽ dựa trên năng lực hiện tại để hướng dẫn bạn cách hoàn thiện từng bước một."
+                },
+                {
+                    q: "Trải bài Tarot online có chính xác như xem trực tiếp không?",
+                    a: "Năng lượng kết nối qua việc bạn tập trung vào câu hỏi không bị giới hạn bởi khoảng cách địa lý. Trong suốt phiên trải bài, mình luôn tương tác và xác nhận bối cảnh cùng bạn để thông điệp sát thực tế nhất."
+                },
+                {
+                    q: "Sau khi điền form Đặt lịch trên web thì quy trình tiếp theo là gì?",
+                    a: "Hệ thống sẽ tạo sẵn một phiếu đăng ký tóm tắt. Bạn chỉ cần bấm nút sao chép và gửi qua Messenger hoặc Zalo cho mình để xác nhận lịch trống và bắt đầu nhé!"
+                }
+            ],
+
+            // 8. Kênh liên hệ công khai (Bạn có thể sửa lại link/ID thật của bạn tại đây)
+            contacts: [
+                { platform: "Facebook / Messenger", value: "Tấn Tôn - Monde (Bấm để sao chép)", copyText: "Tấn Tôn - Monde", icon: "message-circle" },
+                { platform: "Zalo Làm Việc", value: "Đang cập nhật số Zalo / QR", copyText: "Zalo Tấn Tôn - Monde", icon: "phone" },
+                { platform: "Email Chuyên Môn", value: "monde.work@example.com", copyText: "monde.work@example.com", icon: "mail" }
+            ]
+        };
+
+        // Trạng thái hiện tại của giao diện
+        let currentPage = 'home';
+        let currentPortfolioFilter = 'all';
+        let currentServiceCategory = 'ielts';
+        let audioCtx = null;
+        let isPlayingAudio = false;
+        let audioInterval = null;
+
+        // ===================================================================
+        // KHỞI TẠO TRANG WEB
+        // ===================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAllSections();
+            updateActiveNav('home');
+            lucide.createIcons();
+        });
+
+        function renderAllSections() {
+            renderHomeStats();
+            renderHomeFeaturedServices();
+            renderHomeTestimonials();
+            renderAboutTimelineAndSkills();
+            renderPortfolioFilters();
+            renderPortfolioGrid();
+            renderServiceTabs();
+            renderServicePackages();
+            renderFAQs();
+            renderBookingSelectOptions();
+            renderContactChannels();
+            renderAdminDrawerData();
+            lucide.createIcons();
+        }
+
+        // ===================================================================
+        // ĐIỀU HƯỚNG GIỮA 5 TRANG MƯỢT MÀ
+        // ===================================================================
+        function navigateTo(pageId) {
+            currentPage = pageId;
+
+            // Ẩn tất cả section
+            document.querySelectorAll('.page-section').forEach(sec => {
+                sec.classList.remove('active');
+            });
+
+            // Hiện section được chọn
+            const target = document.getElementById(`page-${pageId}`);
+            if (target) {
+                target.classList.add('active');
+            }
+
+            updateActiveNav(pageId);
+
+            // Đóng menu mobile nếu đang mở
+            const mobileMenu = document.getElementById('mobile-menu');
+            if (!mobileMenu.classList.contains('hidden')) {
+                mobileMenu.classList.add('hidden');
+            }
+
+            // Cuộn mượt lên đầu trang
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateActiveNav(pageId) {
+            // Desktop nav
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.page === pageId) {
+                    btn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-600', 'hover:text-emerald-800', 'hover:bg-white/70');
+                } else {
+                    btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-slate-600', 'hover:text-emerald-800', 'hover:bg-white/70');
+                }
+            });
+
+            // Mobile nav
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.page === pageId) {
+                    btn.classList.add('bg-emerald-100/80', 'text-emerald-900', 'font-semibold');
+                    btn.classList.remove('text-slate-700');
+                } else {
+                    btn.classList.remove('bg-emerald-100/80', 'text-emerald-900', 'font-semibold');
+                    btn.classList.add('text-slate-700');
+                }
+            });
+        }
+
+        function toggleMobileMenu() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        }
+
+        // ===================================================================
+        // RENDER TRANG 1: TRANG CHỦ
+        // ===================================================================
+        function renderHomeStats() {
+            const container = document.getElementById('home-stats-grid');
+            container.innerHTML = SITE_DATA.stats.map(item => `
+                <div class="glass-card glass-card-hover rounded-3xl p-5 flex flex-col justify-between space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-2xl sm:text-3xl font-bold text-emerald-700">${item.number}</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center">
+                            <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-sm text-slate-800">${item.label}</p>
+                        <p class="font-hand text-xs text-emerald-700 mt-0.5">${item.note}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderHomeFeaturedServices() {
+            const container = document.getElementById('home-featured-services');
+            // Hiển thị 2 mảng chính trên trang chủ
+            const mainCats = SITE_DATA.serviceCategories.slice(0, 2);
+            container.innerHTML = mainCats.map(cat => `
+                <div class="glass-card glass-card-hover rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-700 flex items-center justify-center border border-white">
+                                <i data-lucide="${cat.icon}" class="w-6 h-6"></i>
+                            </div>
+                            <span class="font-hand text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                ${cat.badge}
+                            </span>
+                        </div>
+                        <h3 class="text-xl sm:text-2xl font-bold text-slate-800">${cat.name}</h3>
+                        <p class="text-sm sm:text-base text-slate-600 leading-relaxed">${cat.shortDesc}</p>
+                        <div class="pt-1 flex flex-wrap gap-1.5">
+                            ${cat.packages.map(p => `<span class="text-xs px-2.5 py-1 rounded-xl bg-white/80 text-slate-700 border border-slate-200/70">${p.name}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div class="pt-2 flex items-center gap-3">
+                        <button onclick="selectServiceAndGo('${cat.id}')" class="btn-botanical px-5 py-2.5 rounded-2xl text-sm font-semibold inline-flex items-center gap-1.5">
+                            <span>Xem các gói</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="quickBookCategory('${cat.id}')" class="px-4 py-2.5 rounded-2xl text-sm font-medium bg-white/80 hover:bg-white text-emerald-800 border border-emerald-200 transition-colors">
+                            Đặt lịch ngay
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderHomeTestimonials() {
+            const container = document.getElementById('home-testimonials');
+            container.innerHTML = SITE_DATA.testimonials.map(t => `
+                <div class="bg-white/65 rounded-2xl p-5 border border-white flex flex-col justify-between space-y-4">
+                    <p class="text-sm text-slate-600 italic leading-relaxed">"${t.quote}"</p>
+                    <div class="flex items-center gap-3 pt-2 border-t border-emerald-100/80">
+                        <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-script font-bold text-lg flex items-center justify-center">
+                            ${t.name.charAt(4) || 'M'}
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm text-slate-800">${t.name}</p>
+                            <p class="font-hand text-xs text-emerald-700">${t.role}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ===================================================================
+        // RENDER TRANG 2: GIỚI THIỆU
+        // ===================================================================
+        function renderAboutTimelineAndSkills() {
+            const timelineEl = document.getElementById('about-timeline');
+            timelineEl.innerHTML = SITE_DATA.timeline.map(item => `
+                <div class="relative pl-6">
+                    <span class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-white shadow"></span>
+                    <span class="font-hand text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${item.time}</span>
+                    <h3 class="font-bold text-base sm:text-lg text-slate-800 mt-1.5">${item.title}</h3>
+                    <p class="text-sm text-slate-600 mt-1 leading-relaxed">${item.desc}</p>
+                </div>
+            `).join('');
+
+            const skillsEl = document.getElementById('about-skills');
+            skillsEl.innerHTML = SITE_DATA.skills.map(s => `
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-sm">
+                        <span class="font-semibold text-slate-700">${s.name}</span>
+                        <span class="font-hand text-emerald-700 font-semibold">${s.level}%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-white/80 rounded-full overflow-hidden border border-emerald-100">
+                        <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width: ${s.level}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Phát âm thanh nhẹ bằng Web Audio API (không cần file mp3 bên ngoài)
+        function toggleDemoAudio() {
+            const btn = document.getElementById('audio-play-btn');
+            const status = document.getElementById('audio-status');
+
+            if (!isPlayingAudio) {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                    const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63];
+                    let step = 0;
+
+                    const playNote = () => {
+                        if (!audioCtx) return;
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(notes[step % notes.length], audioCtx.currentTime);
+                        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.4);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 1.45);
+                        step++;
+                    };
+
+                    playNote();
+                    audioInterval = setInterval(playNote, 1500);
+                    isPlayingAudio = true;
+                    btn.innerHTML = `<i data-lucide="pause" class="w-5 h-5"></i>`;
+                    status.textContent = "Đang phát giai điệu thư giãn...";
+                    lucide.createIcons();
+                } catch (e) {
+                    showToast("Trình duyệt chưa hỗ trợ phát âm thanh.");
+                }
+            } else {
+                clearInterval(audioInterval);
+                if (audioCtx) audioCtx.close();
+                audioCtx = null;
+                isPlayingAudio = false;
+                btn.innerHTML = `<i data-lucide="play" class="w-5 h-5"></i>`;
+                status.textContent = "Đã tạm dừng âm thanh";
+                lucide.createIcons();
+            }
+        }
+
+        // ===================================================================
+        // RENDER TRANG 3: HỒ SƠ & LƯU TRỮ
+        // ===================================================================
+        function renderPortfolioFilters() {
+            const filters = [
+                { id: 'all', label: 'Tất cả' },
+                { id: 'ielts', label: 'IELTS & Học thuật' },
+                { id: 'tarot', label: 'Tarot & Sáng tạo' },
+                { id: 'project', label: 'Dự án & Thành tích' }
+            ];
+
+            const container = document.getElementById('portfolio-filters');
+            container.innerHTML = filters.map(f => `
+                <button onclick="setPortfolioFilter('${f.id}')" 
+                    class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold transition-all ${
+                        currentPortfolioFilter === f.id 
+                        ? 'btn-botanical' 
+                        : 'bg-white/75 text-slate-600 hover:bg-white border border-white'
+                    }">
+                    ${f.label}
+                </button>
+            `).join('');
+        }
+
+        function setPortfolioFilter(filterId) {
+            currentPortfolioFilter = filterId;
+            renderPortfolioFilters();
+            renderPortfolioGrid();
+            lucide.createIcons();
+        }
+
+        function renderPortfolioGrid() {
+            const container = document.getElementById('portfolio-grid');
+            const items = currentPortfolioFilter === 'all' 
+                ? SITE_DATA.portfolioItems 
+                : SITE_DATA.portfolioItems.filter(i => i.category === currentPortfolioFilter);
+
+            container.innerHTML = items.map(item => `
+                <div onclick="openPortfolioModal(${item.id})" class="glass-card glass-card-hover rounded-3xl p-6 cursor-pointer flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-hand text-xs px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800">
+                                ${item.categoryLabel}
+                            </span>
+                            <span class="text-xs text-slate-400">${item.date}</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 leading-snug">${item.title}</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">${item.summary}</p>
+                    </div>
+                    <div class="space-y-3 pt-2">
+                        <div class="flex flex-wrap gap-1.5">
+                            ${item.tags.map(tag => `<span class="text-xs px-2.5 py-0.5 rounded-lg bg-white/80 text-slate-600 border border-slate-200/60">#${tag}</span>`).join('')}
+                        </div>
+                        <div class="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1">
+                            <span>Xem chi tiết nội dung</span>
+                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openPortfolioModal(itemId) {
+            const item = SITE_DATA.portfolioItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            const modal = document.getElementById('portfolio-modal');
+            const content = document.getElementById('portfolio-modal-content');
+            content.innerHTML = `
+                <div class="space-y-4 pr-6">
+                    <span class="font-hand text-sm px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 inline-block">
+                        ${item.categoryLabel} • ${item.date}
+                    </span>
+                    <h2 class="text-2xl font-bold text-slate-800">${item.title}</h2>
+                    <div class="flex flex-wrap gap-2">
+                        ${item.tags.map(t => `<span class="text-xs px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-medium">#${t}</span>`).join('')}
+                    </div>
+                    <div class="bg-emerald-50/60 rounded-2xl p-5 border border-emerald-100 space-y-2">
+                        <h4 class="font-bold text-sm text-emerald-900">Chi tiết phân tích &amp; Lưu trữ:</h4>
+                        <p class="text-sm sm:text-base text-slate-700 leading-relaxed">${item.detail}</p>
+                    </div>
+                    <div class="pt-2 flex justify-end">
+                        <button onclick="closePortfolioModal(); navigateTo('booking');" class="btn-botanical px-5 py-2.5 rounded-2xl text-sm font-semibold">
+                            Đặt lịch dịch vụ tương tự
+                        </button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePortfolioModal() {
+            const modal = document.getElementById('portfolio-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ===================================================================
+        // RENDER TRANG 4: DỊCH VỤ & BẢNG GIÁ
+        // ===================================================================
+        function renderServiceTabs() {
+            const container = document.getElementById('service-category-tabs');
+            container.innerHTML = SITE_DATA.serviceCategories.map(cat => `
+                <button onclick="setServiceCategory('${cat.id}')" 
+                    class="px-4 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-2 transition-all ${
+                        currentServiceCategory === cat.id 
+                        ? 'btn-botanical' 
+                        : 'bg-white/75 text-slate-700 hover:bg-white border border-white'
+                    }">
+                    <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+                    <span>${cat.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function setServiceCategory(catId) {
+            currentServiceCategory = catId;
+            renderServiceTabs();
+            renderServicePackages();
+            lucide.createIcons();
+        }
+
+        function selectServiceAndGo(catId) {
+            currentServiceCategory = catId;
+            renderServiceTabs();
+            renderServicePackages();
+            navigateTo('services');
+            lucide.createIcons();
+        }
+
+        function renderServicePackages() {
+            const container = document.getElementById('service-packages-grid');
+            const category = SITE_DATA.serviceCategories.find(c => c.id === currentServiceCategory) || SITE_DATA.serviceCategories[0];
+
+            container.innerHTML = category.packages.map(pkg => `
+                <div class="glass-card glass-card-hover rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6 relative ${pkg.popular ? 'ring-2 ring-emerald-500 bg-white/85' : ''}">
+                    ${pkg.popular ? `
+                        <span class="absolute -top-3 right-6 px-3.5 py-1 rounded-full btn-botanical font-hand text-xs font-semibold shadow">
+                            ★ Được chọn nhiều
+                        </span>
+                    ` : ''}
+
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-800">${pkg.name}</h3>
+                            <p class="font-hand text-sm text-emerald-700 mt-1 flex items-center gap-1.5">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i> ${pkg.turnaround}
+                            </p>
+                        </div>
+
+                        <div class="py-3 px-4 rounded-2xl bg-emerald-50/80 border border-emerald-100">
+                            <span class="text-xs text-slate-500 block">Mức phí tham khảo</span>
+                            <span class="text-lg font-bold text-emerald-800">${pkg.price}</span>
+                        </div>
+
+                        <ul class="space-y-2.5 text-sm text-slate-600">
+                            ${pkg.features.map(f => `
+                                <li class="flex items-start gap-2.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i>
+                                    <span>${f}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <button onclick="bookSpecificPackage('${category.id}', '${pkg.id}')" class="w-full py-3 rounded-2xl font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
+                        pkg.popular 
+                        ? 'btn-botanical' 
+                        : 'bg-emerald-100/80 hover:bg-emerald-600 text-emerald-900 hover:text-white'
+                    }">
+                        <span>Chọn gói này</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderFAQs() {
+            const container = document.getElementById('faq-list');
+            container.innerHTML = SITE_DATA.faqs.map((item, idx) => `
+                <div class="bg-white/65 rounded-2xl border border-white overflow-hidden">
+                    <button onclick="toggleFAQ(${idx})" class="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-slate-800 text-sm sm:text-base hover:bg-white/60 transition-colors">
+                        <span>${item.q}</span>
+                        <i data-lucide="chevron-down" id="faq-icon-${idx}" class="w-5 h-5 text-emerald-600 shrink-0 transition-transform"></i>
+                    </button>
+                    <div id="faq-ans-${idx}" class="hidden px-5 pb-4 text-sm text-slate-600 leading-relaxed border-t border-emerald-100/60 pt-3">
+                        ${item.a}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleFAQ(idx) {
+            const ans = document.getElementById(`faq-ans-${idx}`);
+            const icon = document.getElementById(`faq-icon-${idx}`);
+            ans.classList.toggle('hidden');
+            icon.classList.toggle('rotate-180');
+        }
+
+        // ===================================================================
+        // RENDER TRANG 5: ĐẶT LỊCH & LIÊN HỆ
+        // ===================================================================
+        function renderBookingSelectOptions() {
+            const catSelect = document.getElementById('book-category');
+            catSelect.innerHTML = SITE_DATA.serviceCategories.map(c => `
+                <option value="${c.id}">${c.name}</option>
+            `).join('');
+            updateBookingPackageOptions();
+        }
+
+        function updateBookingPackageOptions() {
+            const catId = document.getElementById('book-category').value;
+            const cat = SITE_DATA.serviceCategories.find(c => c.id === catId) || SITE_DATA.serviceCategories[0];
+            const pkgSelect = document.getElementById('book-package');
+
+            pkgSelect.innerHTML = cat.packages.map(p => `
+                <option value="${p.id}">${p.name} (${p.price})</option>
+            `).join('');
+        }
+
+        function quickBookCategory(catId) {
+            navigateTo('booking');
+            document.getElementById('book-category').value = catId;
+            updateBookingPackageOptions();
+        }
+
+        function bookSpecificPackage(catId, pkgId) {
+            navigateTo('booking');
+            document.getElementById('book-category').value = catId;
+            updateBookingPackageOptions();
+            document.getElementById('book-package').value = pkgId;
+            showToast("Đã chọn sẵn gói dịch vụ vào phiếu đặt lịch!");
+        }
+
+        function handleBookingSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('book-name').value.trim();
+            const channel = document.getElementById('book-channel').value;
+            const contactId = document.getElementById('book-contact-id').value.trim();
+            const catId = document.getElementById('book-category').value;
+            const pkgId = document.getElementById('book-package').value;
+            const time = document.getElementById('book-time').value.trim() || "Linh hoạt theo lịch trống";
+            const note = document.getElementById('book-note').value.trim() || "Không có ghi chú thêm";
+
+            const catObj = SITE_DATA.serviceCategories.find(c => c.id === catId);
+            const pkgObj = catObj ? catObj.packages.find(p => p.id === pkgId) : null;
+
+            const summary = 
+`🌿 PHIẾU ĐĂNG KÝ DỊCH VỤ - TẤN TÔN - MONDE 🌿
+• Khách hàng: ${name}
+• Kênh liên hệ: ${channel} (${contactId})
+• Mảng dịch vụ: ${catObj ? catObj.name : catId}
+• Gói đăng ký: ${pkgObj ? pkgObj.name : pkgId}
+• Thời gian mong muốn: ${time}
+• Ghi chú chi tiết: ${note}`;
+
+            document.getElementById('booking-summary-text').textContent = summary;
+            const modal = document.getElementById('booking-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('booking-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyBookingSummary() {
+            const text = document.getElementById('booking-summary-text').textContent;
+            copyTextToClipboard(text, "Đã sao chép phiếu đăng ký! Hãy dán gửi cho Monde nhé.");
+        }
+
+        function renderContactChannels() {
+            const container = document.getElementById('contact-channels-list');
+            container.innerHTML = SITE_DATA.contacts.map(c => `
+                <button onclick="copyTextToClipboard('${c.copyText}', 'Đã sao chép: ${c.platform}')" 
+                    class="w-full p-4 rounded-2xl bg-white/75 hover:bg-white border border-emerald-100 flex items-center justify-between gap-3 text-left transition-all group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i data-lucide="${c.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm text-slate-800">${c.platform}</p>
+                            <p class="text-xs text-slate-500">${c.value}</p>
+                        </div>
+                    </div>
+                    <i data-lucide="copy" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600"></i>
+                </button>
+            `).join('');
+        }
+
+        // ===================================================================
+        // CÔNG CỤ THÊM / XÓA DỊCH VỤ NHANH (ADMIN DRAWER)
+        // ===================================================================
+        function openAdminDrawer() {
+            renderAdminDrawerData();
+            const drawer = document.getElementById('admin-drawer');
+            drawer.classList.remove('hidden');
+            drawer.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeAdminDrawer() {
+            const drawer = document.getElementById('admin-drawer');
+            drawer.classList.add('hidden');
+            drawer.classList.remove('flex');
+        }
+
+        function renderAdminDrawerData() {
+            const select = document.getElementById('admin-cat-select');
+            select.innerHTML = SITE_DATA.serviceCategories.map(c => `
+                <option value="${c.id}">${c.name}</option>
+            `).join('');
+
+            const list = document.getElementById('admin-package-list');
+            let html = '';
+            SITE_DATA.serviceCategories.forEach(cat => {
+                cat.packages.forEach(pkg => {
+                    html += `
+                        <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                            <div>
+                                <span class="text-emerald-700 font-semibold block">${cat.name}</span>
+                                <span class="font-bold text-slate-800">${pkg.name}</span>
+                            </div>
+                            <button onclick="removeServicePackage('${cat.id}', '${pkg.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600" title="Xóa gói này">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+            });
+            list.innerHTML = html;
+        }
+
+        function addQuickServicePackage(e) {
+            e.preventDefault();
+            const catId = document.getElementById('admin-cat-select').value;
+            const name = document.getElementById('admin-pkg-name').value.trim();
+            const price = document.getElementById('admin-pkg-price').value.trim();
+            const turnaround = document.getElementById('admin-pkg-time').value.trim();
+            const featuresRaw = document.getElementById('admin-pkg-features').value.trim();
+
+            const features = featuresRaw.split('\n').map(line => line.trim()).filter(Boolean);
+            const cat = SITE_DATA.serviceCategories.find(c => c.id === catId);
+            if (!cat) return;
+
+            cat.packages.push({
+                id: 'pkg-' + Date.now(),
+                name,
+                price,
+                turnaround,
+                popular: false,
+                features
+            });
+
+            e.target.reset();
+            renderAllSections();
+            showToast(`Đã thêm gói "${name}"!`);
+        }
+
+        function removeServicePackage(catId, pkgId) {
+            const cat = SITE_DATA.serviceCategories.find(c => c.id === catId);
+            if (!cat) return;
+            if (cat.packages.length <= 1) {
+                showToast("Mỗi nhóm nên giữ lại ít nhất 1 gói dịch vụ.");
+                return;
+            }
+            cat.packages = cat.packages.filter(p => p.id !== pkgId);
+            renderAllSections();
+            showToast("Đã xóa gói dịch vụ khỏi khung.");
+        }
+
+        // ===================================================================
+        // TIỆN ÍCH SAO CHÉP & THÔNG BÁO TOAST
+        // ===================================================================
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || "Đã sao chép vào bộ nhớ tạm!");
+            } catch (err) {
+                showToast("Không thể tự động sao chép, bạn hãy bôi đen copy thủ công nhé.");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const textEl = document.getElementById('toast-message');
+            textEl.textContent = msg;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+            }, 3200);
+        }
+    </script>
+</body>
+</html>

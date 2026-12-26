@@ -1,0 +1,368 @@
+@import "tailwindcss";
+
+@theme {
+  /* Miền Từ Hoa Brand Palette — inspired by Reference 01 artwork */
+  --color-spring: #91CC35;
+  --color-spring-bright: #A2D844;
+  --color-spring-deep: #78B122;
+  --color-leaf: #B8DF70;
+  --color-pale-botanical: #E5F2C7;
+  --color-mist: #DCE9B4;
+  --color-forest: #39732D;
+  --color-forest-deep: #2B5922;
+  --color-canvas: #F8F9ED;
+  --color-surface: #FFFFFF;
+  --color-surface-ivory: #FCFCF5;
+  --color-line: #E3E9D6;
+  --color-line-strong: #CBD8B4;
+  --color-ink: #30342B;
+  --color-ink-secondary: #52574C;
+  --color-ink-muted: #73786B;
+  /* Semantic Marking Tokens */
+  --color-insert-text: #2F6B24;
+  --color-insert-bg: #E5F2C7;
+  --color-delete-text: #854646;
+  --color-delete-bg: #FAF0EE;
+  --color-highlight: #F0F5BD;
+  --color-highlight-active: #E4ED99;
+  --color-anchor-accent: #82661A;
+  /* Typography System — Full Vietnamese Glyph Coverage Verified */
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Noto Serif", Georgia, Cambria, "Times New Roman", serif;
+  --font-script: "Dancing Script", "Be Vietnam Pro", cursive;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+/* =====================================================================
+   Botanical Glass Surface Language (harmonizing Ref 01 + Ref 02 + Ref 03)
+   ===================================================================== */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 0 0 1px rgba(203, 216, 180, 0.45),
+    0 12px 32px -8px rgba(57, 115, 45, 0.08),
+    0 4px 12px -4px rgba(48, 52, 43, 0.04);
+}
+
+.glass-surface-hover {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms ease,
+    border-color 260ms ease;
+}
+
+.glass-surface-hover:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.90);
+  box-shadow:
+    0 0 0 1px rgba(145, 204, 53, 0.55),
+    0 18px 36px -8px rgba(57, 115, 45, 0.13),
+    0 6px 16px -4px rgba(48, 52, 43, 0.05);
+}
+
+.glass-paper {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 10px 28px -10px rgba(57, 115, 45, 0.07);
+}
+
+.glass-nav {
+  background: rgba(248, 249, 237, 0.84);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(203, 216, 180, 0.6);
+  box-shadow: 0 4px 24px -6px rgba(57, 115, 45, 0.07);
+}
+
+/* Signature Buttons */
+.btn-spring {
+  background: linear-gradient(135deg, #A2D844 0%, #86C22C 100%);
+  color: #1D3313;
+  box-shadow: 0 8px 20px -6px rgba(120, 177, 34, 0.48);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    filter 220ms ease;
+}
+
+.btn-spring:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -6px rgba(120, 177, 34, 0.56);
+  filter: brightness(0.98);
+}
+
+.btn-spring:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-forest {
+  background: linear-gradient(135deg, #39732D 0%, #2B5922 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px -6px rgba(43, 89, 34, 0.42);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    filter 220ms ease;
+}
+
+.btn-forest:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 22px -6px rgba(43, 89, 34, 0.52);
+  filter: brightness(1.04);
+}
+
+.btn-forest:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-glass {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--color-forest);
+  border: 1px solid var(--color-line-strong);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+.btn-glass:hover:not(:disabled) {
+  background: rgba(229, 242, 199, 0.65);
+  border-color: var(--color-spring);
+}
+
+/* Soft Botanical Sticky-Note Callout (Ref 02 inspired, restrained) */
+.note-botanical {
+  background: linear-gradient(135deg, rgba(229, 242, 199, 0.88) 0%, rgba(220, 233, 180, 0.72) 100%);
+  border: 1px solid rgba(184, 223, 112, 0.85);
+  box-shadow: 0 6px 18px -6px rgba(57, 115, 45, 0.11);
+}
+
+.note-sunlight {
+  background: linear-gradient(135deg, rgba(251, 250, 221, 0.92) 0%, rgba(242, 245, 200, 0.82) 100%);
+  border: 1px solid rgba(215, 220, 152, 0.85);
+  box-shadow: 0 6px 16px -6px rgba(130, 102, 26, 0.1);
+}
+
+/* Page reveal motion (compositor-only, smooth settle) */
+.page-reveal {
+  animation: mihFadeSlide 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mihFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Essay Typography & Tracked Changes Marks */
+.essay-prose {
+  font-family: var(--font-serif);
+  font-size: 1.03rem;
+  line-height: 1.88;
+  color: var(--color-ink);
+}
+
+.essay-prose p {
+  margin-bottom: 1.25rem;
+}
+
+.essay-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.essay-prose ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin-top: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.essay-prose li {
+  margin-bottom: 0.5rem;
+}
+
+.mark-insert {
+  color: var(--color-insert-text);
+  background-color: rgba(229, 242, 199, 0.9);
+  padding: 0.06em 0.24em;
+  border-radius: 5px;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.mark-delete {
+  color: var(--color-delete-text);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: #A4625F;
+  background-color: var(--color-delete-bg);
+  padding: 0.06em 0.16em;
+  border-radius: 5px;
+}
+
+.mark-inline-note {
+  color: #316427;
+  font-family: var(--font-sans);
+  font-size: 0.92em;
+  line-height: 1.68;
+}
+
+.mark-highlight {
+  background-color: var(--color-highlight);
+  padding: 0.08em 0.14em;
+  border-radius: 4px;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mark-highlight[data-comment-id],
+.mark-comment-anchor {
+  cursor: pointer;
+}
+
+.mark-comment-anchor {
+  border-bottom: 1.5px dashed rgba(57, 115, 45, 0.55);
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mark-comment-anchor:hover,
+.mark-highlight[data-comment-id]:hover {
+  background-color: var(--color-highlight-active);
+}
+
+.mark-active-anchor {
+  background-color: var(--color-highlight-active) !important;
+  border-bottom-color: var(--color-anchor-accent) !important;
+  box-shadow: 0 0 0 2.5px rgba(130, 102, 26, 0.22);
+  border-radius: 4px;
+}
+
+/* Clean reading mode overrides */
+.essay-clean .mark-delete,
+.essay-clean .mark-inline-note {
+  display: none;
+}
+
+.essay-clean .mark-insert {
+  color: inherit;
+  background-color: transparent;
+  padding: 0;
+  font-weight: 400;
+}
+
+.essay-clean .mark-highlight {
+  background-color: transparent !important;
+  padding: 0;
+}
+
+.essay-clean .mark-comment-anchor {
+  border-bottom-color: transparent;
+  cursor: default;
+}
+
+.essay-clean .mark-active-anchor {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Tiptap editor surface */
+.tiptap-editor .ProseMirror {
+  outline: none;
+  min-height: 360px;
+  font-family: var(--font-serif);
+  font-size: 1.01rem;
+  line-height: 1.86;
+  color: var(--color-ink);
+}
+
+.tiptap-editor .ProseMirror p {
+  margin-bottom: 1.15rem;
+}
+
+.tiptap-editor .ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin-bottom: 1.15rem;
+}
+
+.tiptap-editor .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin-bottom: 1.15rem;
+}
+
+.tiptap-editor .ProseMirror .mark-comment-anchor {
+  background-color: rgba(229, 242, 199, 0.6);
+  border-bottom: 1.5px solid var(--color-forest);
+  padding: 0.04em 0.1em;
+  border-radius: 4px;
+}
+
+/* Refined Botanical Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(248, 249, 237, 0.7);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(145, 204, 53, 0.42);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(57, 115, 45, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-reveal {
+    animation: none;
+  }
+  .glass-surface-hover:hover,
+  .btn-spring:hover,
+  .btn-forest:hover {
+    transform: none;
+  }
+}

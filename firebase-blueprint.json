@@ -1,0 +1,450 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator allowed to create, edit, draft, reorder, and publish samples.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "SampleCategory": {
+      "title": "SampleCategory",
+      "description": "Dynamic category managed by admin for IELTS Writing or Ngữ văn showcase portals.",
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "enum": ["ielts", "ngu-van"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "domain",
+        "name",
+        "slug",
+        "displayOrder",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Sample": {
+      "title": "Sample",
+      "description": "A Miền Từ Hoa graded writing showcase sample (IELTS Writing or Ngữ văn) with optional rubric scores, original student essay, and structured annotated document.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "domain": {
+          "type": "string",
+          "enum": ["ielts", "ngu-van"]
+        },
+        "discipline": {
+          "type": "string",
+          "enum": ["ielts", "literature"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "taskType": {
+          "type": "string",
+          "enum": ["Task 1", "Task 2", "Other"]
+        },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "promptLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "overallSummary": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "showScores": {
+          "type": "boolean"
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "featuredOnHome": {
+          "type": "boolean"
+        },
+        "featuredInPortal": {
+          "type": "boolean"
+        },
+        "featuredSecondaryOrder": {
+          "type": "number"
+        },
+        "topicTags": {
+          "type": "array"
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 600000
+        },
+        "previousSlugs": {
+          "type": "array"
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "overallScore": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "hidden"]
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "showCommentAuthor": {
+          "type": "boolean"
+        },
+        "showCommentTimestamp": {
+          "type": "boolean"
+        },
+        "hasReviewGaps": {
+          "type": "boolean"
+        },
+        "reviewGapNote": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "essaySectionTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "commentsSectionTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "footnotesBoxTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "footerNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "scores": {
+          "type": "array",
+          "description": "Ordered list of grading criteria rows (max 12)."
+        },
+        "originalContent": {
+          "type": "string",
+          "maxLength": 30000
+        },
+        "annotatedDoc": {
+          "type": "object",
+          "description": "Structured ProseMirror/Tiptap JSON document containing paragraph blocks and inline tracked-change marks."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "taskType",
+        "overallScore",
+        "status",
+        "displayOrder",
+        "showCommentAuthor",
+        "showCommentTimestamp",
+        "hasReviewGaps",
+        "scores",
+        "originalContent",
+        "annotatedDoc",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SampleComment": {
+      "title": "SampleComment",
+      "description": "A general, anchored, or footnote reviewer comment attached to a sample.",
+      "type": "object",
+      "properties": {
+        "sampleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "commentKey": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "commentType": {
+          "type": "string",
+          "enum": ["general", "anchored", "footnote"]
+        },
+        "quotedText": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "extraNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "extraTimestamp": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sourceFootnote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "timestampLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "needsReview": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sampleId",
+        "commentType",
+        "content",
+        "sortOrder",
+        "needsReview",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SampleRevision": {
+      "title": "SampleRevision",
+      "description": "Preserved revision history entry recording original and suggested text edits.",
+      "type": "object",
+      "properties": {
+        "sampleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "revisionType": {
+          "type": "string",
+          "enum": ["insert", "delete", "replace", "highlight", "note"]
+        },
+        "originalText": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "suggestedText": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "anchorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sampleId",
+        "revisionType",
+        "originalText",
+        "suggestedText",
+        "ownerId",
+        "createdAt"
+      ]
+    },
+    "SampleDraft": {
+      "title": "SampleDraft",
+      "description": "Admin-only isolated draft bundle for edits made to an already-published sample without modifying the live public record.",
+      "type": "object",
+      "properties": {
+        "sampleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "data": {
+          "type": "object",
+          "description": "Draft sample document fields pending publication."
+        },
+        "comments": {
+          "type": "array",
+          "description": "Draft comment list pending publication."
+        },
+        "pendingRevisions": {
+          "type": "array",
+          "description": "Pending revision log entries."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sampleId", "data", "comments", "ownerId", "updatedAt"]
+    },
+    "SampleVersion": {
+      "title": "SampleVersion",
+      "description": "Immutable snapshot of a sample and its comments for version history and safe restoration.",
+      "type": "object",
+      "properties": {
+        "sampleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "versionLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "trigger": { "type": "string", "enum": ["publish", "save-draft", "restore-backup", "manual"] },
+        "changeSummary": { "type": "string", "maxLength": 400 },
+        "sampleData": { "type": "object" },
+        "commentsSnapshot": { "type": "array" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sampleId", "versionLabel", "trigger", "changeSummary", "sampleData", "commentsSnapshot", "ownerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin UIDs allowed to manage showcase samples."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/SampleCategory" },
+      "description": "Dynamic domain-scoped categories (publicly readable, admin-managed)."
+    },
+    "/samples/{sampleId}": {
+      "schema": { "$ref": "#/entities/Sample" },
+      "description": "Writing showcase samples (IELTS Writing and Ngữ văn). Published entries are publicly readable; drafts and hidden entries are admin-only."
+    },
+    "/sampleDrafts/{sampleId}": {
+      "schema": { "$ref": "#/entities/SampleDraft" },
+      "description": "Admin-only isolated working drafts for published samples."
+    },
+    "/samples/{sampleId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/SampleComment" },
+      "description": "Comments (general, anchored, and footnotes [a]-[f]) belonging to a sample."
+    },
+    "/samples/{sampleId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/SampleRevision" },
+      "description": "Admin-only revision audit history preserving original and suggested edits."
+    },
+    "/samples/{sampleId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/SampleVersion" },
+      "description": "Admin-only immutable sample snapshots for version history and safe restoration."
+    }
+  }
+}
