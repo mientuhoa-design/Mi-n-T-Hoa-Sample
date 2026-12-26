@@ -16,10 +16,12 @@ import {
   FilePlus2,
   FolderPlus,
   ImagePlus,
+  Loader2,
   LogOut,
   Plus,
   RotateCcw,
   Save,
+  Search,
   Send,
   Star,
   Trash2,
@@ -34,7 +36,18 @@ import {
   slugifyVietnamese,
   sortCommentsByEssayPosition,
 } from '../lib/docUtils.ts';
-import { logOut, signInWithGoogle } from '../lib/firebase.ts';
+import {
+  extractFirebaseErrorCode,
+  FirestoreOperationError,
+  logOut,
+  signInWithGoogle,
+} from '../lib/firebase.ts';
+import {
+  findDuplicateSamples,
+  parsePdfFile,
+  type DuplicateSampleMatch,
+  type ParsedPdfDraft,
+} from '../lib/pdfImporter.ts';
 import {
   buildPortalCategories,
   createSampleVersionSnapshot,
@@ -47,9 +60,9 @@ import {
   fetchSampleDraft,
   fetchSampleVersions,
   fetchSampleWithComments,
-  importPdfSampleToFirestore,
   reorderSamples,
   saveCategory,
+  saveImportedPdfSampleToFirestore,
   saveSampleBundle,
   saveSampleDraftIsolated,
   toggleSampleFeatured,
@@ -61,6 +74,7 @@ import {
   DOMAIN_LABELS,
   OFFICIAL_BRAND_NAME,
   domainToDiscipline,
+  formatVietnamDate,
   getSamplePath,
   resolveCategoryLabel,
   resolveSampleDomain,
@@ -77,6 +91,7 @@ import {
   type TaskType,
 } from '../types.ts';
 import { EssayEditor, type EssayEditorHandle } from './EssayEditor.tsx';
+import { PdfImportModal } from './PdfImportModal.tsx';
 import { SampleDetail } from './SampleDetail.tsx';
 import { VersionHistoryModal } from './VersionHistoryModal.tsx';
 
@@ -224,6 +239,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [categories, setCategories] = useState<SampleCategory[]>([]);
   const [pendingDraftIds, setPendingDraftIds] = useState<Set<string>>(new Set());
   const [domainFilter, setDomainFilter] = useState<'all' | SampleDomain>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | SampleStatus>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loadingList, setLoadingList] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -253,6 +270,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [workspaceMode, setWorkspaceMode] = useState<'editor' | 'preview'>('editor');
   const [saving, setSaving] = useState(false);
   const [importingPdf, setImportingPdf] = useState(false);
+  const [parsingPdf, setParsingPdf] = useState(false);
+  const [pdfParseStage, setPdfParseStage] = useState('');
+  const [pdfParsePercent, setPdfParsePercent] = useState(0);
+  const [pendingPdfDraft, setPendingPdfDraft] = useState<{
+    parsed: ParsedPdfDraft;
+    duplicates: DuplicateSampleMatch[];
+  } | null>(null);
+  const [pdfImportStage, setPdfImportStage] = useState('');
+  const [pdfImportPercent, setPdfImportPercent] = useState(0);
+  const [pdfImportError, setPdfImportError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Topic tags input state
@@ -269,6 +296,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [exportingBackup, setExportingBackup] = useState(false);
 
   const editorHandleRef = useRef<EssayEditorHandle>(null);
+  const pdfFileInputRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -314,34 +342,189 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
-  const handleImportPdf = async () => {
-    if (!user) return;
-    setImportingPdf(true);
+  const handleTriggerPdfPicker = () => {
     setActionError(null);
-    try {
-      const imported = await importPdfSampleToFirestore(user.uid);
-      await loadAdminList();
-      onPublicDataChanged();
-      setEditingSample(imported);
-      setLiveStatus(imported.status);
-      setLoadedFromPendingDraft(false);
-      setEditingComments(imported.comments);
-      setEditingRevisions(imported.revisions || []);
-      setPendingRevisions([]);
-      setIsNewSample(false);
-      setIsDirty(false);
-      setEditorResetKey((k) => k + 1);
-      setWorkspaceMode('editor');
-      showToast('Đã nhập nguyên vẹn bài mẫu PDF vào cơ sở dữ liệu để chỉnh sửa.');
-    } catch (err) {
-      console.error(err);
-      setActionError('Không thể lưu bài mẫu PDF. Vui lòng kiểm tra quyền quản trị.');
-    } finally {
-      setImportingPdf(false);
+    setPdfImportError(null);
+    if (pdfFileInputRef.current) {
+      pdfFileInputRef.current.value = '';
+      pdfFileInputRef.current.click();
     }
   };
 
-  const handleOpenEdit = async (sampleId: string, forceLiveVersion = false) => {
+  const handlePdfFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Reset input immediately so the exact same file can be chosen again
+    e.target.value = '';
+    if (!file) return;
+    if (!user) {
+      setActionError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại trước khi nhập PDF.');
+      return;
+    }
+
+    setActionError(null);
+    setPdfImportError(null);
+    setParsingPdf(true);
+    setPdfParseStage('Đang chuẩn bị đọc tệp PDF...');
+    setPdfParsePercent(5);
+
+    try {
+      const parsed = await parsePdfFile(file, (stage, percent) => {
+        setPdfParseStage(stage);
+        setPdfParsePercent(percent);
+      });
+      const duplicates = findDuplicateSamples(parsed, samples);
+      setPendingPdfDraft({ parsed, duplicates });
+    } catch (err) {
+      console.error('[PDF Parse Failed]', err);
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể đọc tệp PDF đã chọn. Vui lòng kiểm tra lại định dạng tệp.',
+      );
+    } finally {
+      setParsingPdf(false);
+      setPdfParseStage('');
+      setPdfParsePercent(0);
+    }
+  };
+
+  const handleConfirmPdfImport = async (options: {
+    title: string;
+    slug: string;
+    domain: SampleDomain;
+    categoryLabel: string;
+    status: SampleStatus;
+    openAfterImport: boolean;
+  }) => {
+    if (!user || !pendingPdfDraft) return;
+    const { parsed } = pendingPdfDraft;
+
+    const STEP_LABELS: Record<string, string> = {
+      'create-sample-doc': 'tạo tài liệu bài mẫu mới',
+      'write-comments': 'ghi danh sách nhận xét',
+      'write-revisions': 'ghi lịch sử sửa lỗi',
+      'read-back-sample': 'tải lại bài mẫu vừa lưu',
+    };
+
+    setImportingPdf(true);
+    setPdfImportError(null);
+    setPdfImportStage('Đang khởi tạo bài mẫu mới...');
+    setPdfImportPercent(10);
+
+    try {
+      const result = await saveImportedPdfSampleToFirestore({
+        fileName: parsed.fileName,
+        pageCount: parsed.pageCount,
+        title: options.title,
+        slug: options.slug,
+        domain: options.domain,
+        categoryLabel: options.categoryLabel,
+        status: options.status,
+        originalContent: parsed.originalContent,
+        annotatedDoc: parsed.annotatedDoc,
+        comments: parsed.comments,
+        revisions: parsed.revisions,
+        displayOrder: samples.length + 1,
+        ownerId: user.uid,
+        onProgress: (stage, percent) => {
+          setPdfImportStage(stage);
+          setPdfImportPercent(percent);
+        },
+      });
+
+      const imported = result.sample;
+      await loadAdminList();
+      onPublicDataChanged();
+      setPendingPdfDraft(null);
+      if (pdfFileInputRef.current) {
+        pdfFileInputRef.current.value = '';
+      }
+
+      if (options.openAfterImport) {
+        setEditingSample(imported);
+        setLiveStatus(imported.status);
+        setLoadedFromPendingDraft(false);
+        setEditingComments(imported.comments);
+        setEditingRevisions(imported.revisions || []);
+        setPendingRevisions([]);
+        setIsNewSample(false);
+        setIsDirty(false);
+        setEditorResetKey((k) => k + 1);
+        setWorkspaceMode('editor');
+      }
+
+      const statusLabel = STATUS_META[imported.status].label.toLowerCase();
+      const extraInfo =
+        result.commentsCount > 0 ? `, ${result.commentsCount} ghi chú` : '';
+      showToast(
+        `Đã nhập thành công bài mẫu "${imported.title}" (${statusLabel}${extraInfo}).`,
+      );
+    } catch (err) {
+      const isStructured = err instanceof FirestoreOperationError;
+      const code = isStructured ? err.code : extractFirebaseErrorCode(err);
+      const stepKey = isStructured ? err.step : undefined;
+      const stepLabel = stepKey ? STEP_LABELS[stepKey] || stepKey : 'nhập bài mẫu PDF';
+      const path = isStructured ? err.path : 'samples';
+      const rawMessage = isStructured
+        ? err.rawMessage
+        : err instanceof Error
+          ? err.message
+          : String(err);
+
+      console.error('[PDF Import Failed]', {
+        operation: 'saveImportedPdfSampleToFirestore',
+        fileName: parsed.fileName,
+        step: stepKey || 'unknown',
+        path,
+        code,
+        message: rawMessage,
+        user: {
+          uid: user.uid,
+          email: user.email,
+          emailVerified: user.emailVerified,
+        },
+      });
+
+      if (code === 'permission-denied') {
+        const emailNote = !user.emailVerified
+          ? ' Email tài khoản hiện chưa được xác minh (emailVerified = false).'
+          : '';
+        setPdfImportError(
+          `Không có quyền ghi dữ liệu ở bước ${stepLabel} (permission-denied).${emailNote} Vui lòng kiểm tra tài khoản quản trị (${user.email || 'chưa rõ email'}).`,
+        );
+      } else if (code === 'unauthenticated') {
+        setPdfImportError(
+          `Phiên đăng nhập không hợp lệ hoặc đã hết hạn ở bước ${stepLabel} (unauthenticated). Vui lòng đăng xuất rồi đăng nhập lại.`,
+        );
+      } else if (code === 'invalid-argument') {
+        setPdfImportError(
+          `Dữ liệu không đáp ứng yêu cầu kiểm tra của Firestore ở bước ${stepLabel} (invalid-argument). Xem chi tiết trong Console.`,
+        );
+      } else if (code === 'failed-precondition') {
+        setPdfImportError(
+          `Điều kiện hoặc cấu hình Firestore chưa đáp ứng ở bước ${stepLabel} (failed-precondition).`,
+        );
+      } else if (code === 'unavailable') {
+        setPdfImportError(
+          `Dịch vụ Firebase tạm thời không khả dụng ở bước ${stepLabel} (unavailable). Vui lòng kiểm tra mạng và thử lại.`,
+        );
+      } else {
+        setPdfImportError(
+          `Không thể hoàn tất bước ${stepLabel} (mã lỗi: ${code}). ${rawMessage}`,
+        );
+      }
+    } finally {
+      setImportingPdf(false);
+      setPdfImportStage('');
+      setPdfImportPercent(0);
+    }
+  };
+
+  const handleOpenEdit = async (
+    sampleId: string,
+    forceLiveVersion = false,
+    initialMode: 'editor' | 'preview' = 'editor',
+  ) => {
     setActionError(null);
     try {
       const [full, draft] = await Promise.all([
@@ -375,7 +558,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setEditingComments(Array.isArray(draft.comments) ? draft.comments : full.comments);
         setPendingRevisions(Array.isArray(draft.pendingRevisions) ? draft.pendingRevisions : []);
         setLoadedFromPendingDraft(true);
-        showToast('Đang mở bản nháp chưa xuất bản (bản công khai vẫn giữ nguyên).');
+        if (initialMode === 'editor') {
+          showToast('Đang mở bản nháp chưa xuất bản (bản công khai vẫn giữ nguyên).');
+        }
       } else {
         setEditingSample(full);
         setEditingComments(full.comments);
@@ -386,7 +571,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setIsNewSample(false);
       setIsDirty(false);
       setEditorResetKey((k) => k + 1);
-      setWorkspaceMode('editor');
+      setWorkspaceMode(initialMode);
     } catch (err) {
       console.error(err);
       setActionError('Không thể mở nội dung bài viết.');
@@ -997,15 +1182,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     showToast('Đã sắp xếp nhận xét theo thứ tự xuất hiện trong bài.');
   };
 
-  const sampleAlreadyHasPdfSeed = useMemo(
-    () => samples.some((s) => s.id === 'sample-task2-moral-vs-academic'),
-    [samples],
-  );
-
   const visibleSamples = useMemo(() => {
-    if (domainFilter === 'all') return samples;
-    return samples.filter((s) => resolveSampleDomain(s) === domainFilter);
-  }, [samples, domainFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return samples.filter((s) => {
+      if (domainFilter !== 'all' && resolveSampleDomain(s) !== domainFilter) {
+        return false;
+      }
+      if (statusFilter !== 'all' && s.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        s.title,
+        s.slug,
+        resolveCategoryLabel(s),
+        s.shortDescription,
+        s.prompt,
+        ...(s.topicTags || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [samples, domainFilter, statusFilter, searchQuery]);
+
+  const hasActiveFilters =
+    domainFilter !== 'all' || statusFilter !== 'all' || searchQuery.trim().length > 0;
 
   if (!authReady) {
     return (
@@ -2080,6 +2282,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <input
+            ref={pdfFileInputRef}
+            type="file"
+            accept=".pdf,application/pdf"
+            className="hidden"
+            onChange={handlePdfFileSelected}
+          />
+          <button
+            type="button"
+            disabled={parsingPdf || importingPdf}
+            onClick={handleTriggerPdfPicker}
+            className="btn-forest inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-semibold disabled:opacity-50 cursor-pointer whitespace-nowrap"
+          >
+            {parsingPdf || importingPdf ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4" />
+            )}
+            <span>
+              {parsingPdf
+                ? 'Đang đọc PDF...'
+                : importingPdf
+                  ? 'Đang nhập PDF...'
+                  : 'Nhập bài mẫu PDF'}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => handleCreateNew('ielts')}
@@ -2091,7 +2319,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <button
             type="button"
             onClick={() => handleCreateNew('ngu-van')}
-            className="btn-forest inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+            className="btn-glass inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
             <FilePlus2 className="w-4 h-4" />
             <span>Tạo bài Ngữ văn</span>
@@ -2256,45 +2484,86 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {!loadingList && !sampleAlreadyHasPdfSeed && (
-        <div className="mb-7 note-botanical rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold text-[#2B5922] mb-1">
-              Chưa lưu bài mẫu gốc từ PDF vào cơ sở dữ liệu
-            </h2>
-            <p className="text-xs text-[#30342B]/85 leading-relaxed">
-              Nhấn nút bên cạnh để nhập nguyên vẹn bài chấm mẫu (điểm số, chữ sửa, gạch ngang, khung nhận xét và ghi chú [a]–[f]) để bạn bắt đầu tự chỉnh sửa toàn bộ trực tiếp.
-            </p>
+      {parsingPdf && (
+        <div className="mb-6 note-botanical rounded-2xl px-5 py-4 space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium text-[#2B5922]">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-[#39732D]" />
+              <span>{pdfParseStage || 'Đang phân tích tệp PDF...'}</span>
+            </span>
+            <span className="font-mono tabular-nums">{`${pdfParsePercent}%`}</span>
           </div>
-          <button
-            type="button"
-            disabled={importingPdf}
-            onClick={handleImportPdf}
-            className="btn-forest inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-semibold disabled:opacity-50 shrink-0 cursor-pointer whitespace-nowrap"
-          >
-            <Upload className="w-4 h-4" />
-            <span>{importingPdf ? 'Đang nhập...' : 'Nhập bài mẫu PDF'}</span>
-          </button>
+          <div className="w-full h-1.5 rounded-full bg-white/80 overflow-hidden">
+            <div
+              className="h-full bg-[#39732D] transition-all duration-200 ease-out"
+              style={{ width: `${Math.min(100, Math.max(5, pdfParsePercent))}%` }}
+            />
+          </div>
         </div>
       )}
 
-      {/* Domain Filter */}
-      <div className="flex items-center gap-1.5 mb-5">
-        {(['all', 'ielts', 'ngu-van'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setDomainFilter(tab)}
-            className={`px-4 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
-              domainFilter === tab
-                ? 'bg-[#39732D] text-white'
-                : 'bg-white/80 text-[#52574C] border border-[#DCE5CD] hover:border-[#39732D]'
-            }`}
+      {/* Search & Multi-Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['all', 'ielts', 'ngu-van'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setDomainFilter(tab)}
+              className={`px-4 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                domainFilter === tab
+                  ? 'bg-[#39732D] text-white'
+                  : 'bg-white/80 text-[#52574C] border border-[#DCE5CD] hover:border-[#39732D]'
+              }`}
+            >
+              {tab === 'all' ? 'Tất cả' : DOMAIN_LABELS[tab]}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-3.5 h-3.5 text-[#73786B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm tên bài, danh mục, từ khóa..."
+              className="w-full pl-9 pr-3 py-1.5 rounded-xl text-xs bg-white/90 border border-[#DCE5CD] focus:border-[#39732D] focus:outline-none"
+            />
+          </div>
+          <select
+            aria-label="Lọc theo trạng thái"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | SampleStatus)}
+            className="px-3 py-1.5 rounded-xl text-xs bg-white/90 border border-[#DCE5CD] focus:border-[#39732D] focus:outline-none"
           >
-            {tab === 'all' ? 'Tất cả' : DOMAIN_LABELS[tab]}
-          </button>
-        ))}
+            <option value="all">Tất cả trạng thái</option>
+            <option value="published">Đã xuất bản</option>
+            <option value="draft">Bản nháp</option>
+            <option value="hidden">Đang ẩn</option>
+          </select>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setDomainFilter('all');
+                setStatusFilter('all');
+                setSearchQuery('');
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-medium text-[#73786B] bg-white/80 border border-[#DCE5CD] hover:border-[#30342B] cursor-pointer whitespace-nowrap"
+            >
+              Xóa lọc
+            </button>
+          )}
+        </div>
       </div>
+
+      {!loadingList && samples.length > 0 && (
+        <p className="text-[11px] text-[#73786B] mb-3 px-1">
+          {`Hiển thị ${visibleSamples.length} / ${samples.length} bài mẫu`}
+        </p>
+      )}
 
       {loadingList ? (
         <div className="glass-surface rounded-3xl p-8 text-sm text-[#73786B]">
@@ -2303,11 +2572,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       ) : visibleSamples.length === 0 ? (
         <div className="glass-surface rounded-3xl p-12 text-center">
           <p className="text-xl font-semibold text-[#39732D] mb-2">
-            Chưa có bài viết nào trong mục này
+            {hasActiveFilters
+              ? 'Không tìm thấy bài mẫu phù hợp với bộ lọc'
+              : 'Chưa có bài viết nào trong thư viện'}
           </p>
-          <p className="text-sm text-[#73786B]">
-            Hãy tạo bài viết mới cho cổng tương ứng ở thanh công cụ phía trên.
+          <p className="text-sm text-[#73786B] mb-5">
+            {hasActiveFilters
+              ? 'Hãy thử thay đổi từ khóa tìm kiếm hoặc bỏ bớt bộ lọc hiện tại.'
+              : 'Nhấn "Nhập bài mẫu PDF" hoặc tạo bài viết mới ở thanh công cụ phía trên.'}
           </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setDomainFilter('all');
+                setStatusFilter('all');
+                setSearchQuery('');
+              }}
+              className="btn-glass px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              Xóa toàn bộ bộ lọc
+            </button>
+          )}
         </div>
       ) : (
         <div className="glass-surface rounded-3xl divide-y divide-[#E3E9D6] overflow-hidden">
@@ -2318,6 +2604,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             const categoryLabel = resolveCategoryLabel(s);
             const hasScore = shouldShowScores(s) && Boolean((s.overallScore || '').trim());
             const hasDraft = pendingDraftIds.has(s.id);
+            const createdLabel = formatVietnamDate(s.createdAt) || 'Đang cập nhật';
             return (
               <div
                 key={s.id}
@@ -2328,6 +2615,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <span className="font-mono tabular-nums">{`#${realIdx + 1}`}</span>
                     <span aria-hidden="true">·</span>
                     <span>{`${domainLabel} · ${categoryLabel}`}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{`Tạo ${createdLabel}`}</span>
                     {hasScore && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -2395,6 +2684,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
 
+                  <button
+                    type="button"
+                    title="Xem trước bài mẫu"
+                    onClick={() => handleOpenEdit(s.id, false, 'preview')}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs border border-[#E3E9D6] bg-white/80 text-[#39732D] hover:border-[#39732D] cursor-pointer whitespace-nowrap"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Xem trước</span>
+                  </button>
+
                   {s.status !== 'published' ? (
                     <button
                       type="button"
@@ -2435,6 +2734,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             );
           })}
         </div>
+      )}
+
+      {/* PDF Import Preview & Confirmation Modal */}
+      {pendingPdfDraft && (
+        <PdfImportModal
+          parsed={pendingPdfDraft.parsed}
+          duplicates={pendingPdfDraft.duplicates}
+          existingSamples={samples}
+          categories={categories}
+          importing={importingPdf}
+          progressStage={pdfImportStage}
+          progressPercent={pdfImportPercent}
+          errorMessage={pdfImportError}
+          onCancel={() => {
+            if (!importingPdf) {
+              setPendingPdfDraft(null);
+              setPdfImportError(null);
+            }
+          }}
+          onOpenExisting={(existingId) => {
+            setPendingPdfDraft(null);
+            setPdfImportError(null);
+            handleOpenEdit(existingId);
+          }}
+          onConfirm={handleConfirmPdfImport}
+        />
       )}
 
       {/* Delete Confirmation Modal */}

@@ -37,46 +37,86 @@ export enum OperationType {
 }
 
 export interface FirestoreErrorInfo {
+  code: string;
   error: string;
   operationType: OperationType;
   path: string | null;
+  step?: string;
+  sampleAlreadyExisted?: boolean;
   authInfo: {
     userId?: string | null;
     email?: string | null;
     emailVerified?: boolean | null;
     isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
   };
+}
+
+export class FirestoreOperationError extends Error {
+  readonly code: string;
+  readonly operationType: OperationType;
+  readonly path: string | null;
+  readonly step?: string;
+  readonly rawMessage: string;
+  readonly sampleAlreadyExisted?: boolean;
+  readonly authInfo: FirestoreErrorInfo['authInfo'];
+
+  constructor(info: FirestoreErrorInfo) {
+    super(info.error);
+    this.name = 'FirestoreOperationError';
+    this.code = info.code;
+    this.operationType = info.operationType;
+    this.path = info.path;
+    this.step = info.step;
+    this.rawMessage = info.error;
+    this.sampleAlreadyExisted = info.sampleAlreadyExisted;
+    this.authInfo = info.authInfo;
+  }
+}
+
+export function extractFirebaseErrorCode(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error) {
+    const rawCode = (error as { code?: unknown }).code;
+    if (typeof rawCode === 'string' && rawCode.trim()) {
+      return rawCode.replace(/^firestore\//, '');
+    }
+  }
+  const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  if (msg.includes('permission-denied') || msg.includes('missing or insufficient permissions')) {
+    return 'permission-denied';
+  }
+  if (msg.includes('unauthenticated')) return 'unauthenticated';
+  if (msg.includes('invalid-argument')) return 'invalid-argument';
+  if (msg.includes('failed-precondition')) return 'failed-precondition';
+  if (msg.includes('unavailable') || msg.includes('client is offline')) return 'unavailable';
+  if (msg.includes('already-exists')) return 'already-exists';
+  return 'unknown';
 }
 
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null,
+  options?: { step?: string; sampleAlreadyExisted?: boolean },
 ): never {
+  if (error instanceof FirestoreOperationError) {
+    throw error;
+  }
   const errInfo: FirestoreErrorInfo = {
+    code: extractFirebaseErrorCode(error),
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
     operationType,
     path,
+    step: options?.step,
+    sampleAlreadyExisted: options?.sampleAlreadyExisted,
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+    },
   };
-  console.error('Firestore Error:', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  console.error('Firestore Error:', errInfo);
+  throw new FirestoreOperationError(errInfo);
 }
 
 let connectionTested = false;

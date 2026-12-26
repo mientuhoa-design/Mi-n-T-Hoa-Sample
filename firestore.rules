@@ -8,7 +8,7 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
     function incoming() {
@@ -28,7 +28,9 @@ service cloud.firestore {
     }
 
     function isBootstrapAdmin() {
-      return isVerified() && request.auth.token.email == 'mientuhoa@gmail.com';
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'mientuhoa@gmail.com';
     }
 
     function isAdmin() {
@@ -376,8 +378,8 @@ service cloud.firestore {
 
     // Graded Writing samples (IELTS Writing & Ngữ văn)
     match /samples/{sampleId} {
-      allow get: if isValidId(sampleId) && (existing().status == 'published' || isAdmin());
-      allow list: if existing().status == 'published' || isAdmin();
+      allow get: if isValidId(sampleId) && (isAdmin() || (resource != null && existing().status == 'published'));
+      allow list: if isAdmin() || existing().status == 'published';
       allow create: if isAdmin()
         && isValidId(sampleId)
         && isValidSample(incoming())
@@ -431,8 +433,8 @@ service cloud.firestore {
 
       // Comments belonging to a sample
       match /comments/{commentId} {
-        allow get: if isValidId(sampleId) && isValidId(commentId) && (sampleIsPublished(sampleId) || isAdmin());
-        allow list: if isValidId(sampleId) && (sampleIsPublished(sampleId) || isAdmin());
+        allow get: if isValidId(sampleId) && isValidId(commentId) && (isAdmin() || sampleIsPublished(sampleId));
+        allow list: if isValidId(sampleId) && (isAdmin() || sampleIsPublished(sampleId));
         allow create: if isAdmin()
           && isValidId(sampleId)
           && isValidId(commentId)

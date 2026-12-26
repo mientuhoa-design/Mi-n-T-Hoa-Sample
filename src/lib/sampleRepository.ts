@@ -167,11 +167,12 @@ function sanitizeSamplePayload(
     ownerId: ownerId.slice(0, 128),
   };
 
+  const cleaned = stripUndefined(payload);
   if (options?.setPublishedNow) {
-    payload.publishedAt = serverTimestamp();
+    cleaned.publishedAt = serverTimestamp();
   }
 
-  return stripUndefined(payload);
+  return cleaned;
 }
 
 function sanitizeCommentPayload(
@@ -538,59 +539,353 @@ export async function fetchSampleWithComments(
   }
 }
 
-export async function importPdfSampleToFirestore(ownerId: string): Promise<SampleWithComments> {
+export interface PdfImportResult {
+  sample: SampleWithComments;
+  createdSample: boolean;
+  addedCommentsCount: number;
+  addedRevisionsCount: number;
+  alreadyExisted: boolean;
+}
+
+export async function importPdfSampleToFirestore(
+  ownerId: string,
+): Promise<PdfImportResult> {
   const sampleId = PDF_SAMPLE_DOCUMENT.id;
+  const samplePath = `samples/${sampleId}`;
   const sampleRef = doc(db, 'samples', sampleId);
 
+  // Step 1: Check if the sample document already exists (never overwrite user edits!)
+  let sampleAlreadyExisted = false;
   try {
-    const payload = sanitizeSamplePayload(
-      { ...PDF_SAMPLE_DOCUMENT, isLocalSeedPreview: false },
-      ownerId,
-      { setPublishedNow: true },
+    const existingSnap = await getDoc(sampleRef);
+    sampleAlreadyExisted = existingSnap.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, samplePath, {
+      step: 'check-existing-sample',
+    });
+  }
+
+  // Step 2: Create the main sample doc ONLY if it does not exist yet
+  if (!sampleAlreadyExisted) {
+    try {
+      const payload = sanitizeSamplePayload(
+        { ...PDF_SAMPLE_DOCUMENT, isLocalSeedPreview: false },
+        ownerId,
+        { setPublishedNow: true },
+      );
+      await setDoc(sampleRef, {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, samplePath, {
+        step: 'create-sample-doc',
+        sampleAlreadyExisted: false,
+      });
+    }
+  }
+
+  // Step 3: Inspect existing comments and revisions so we only insert missing ones (safe resume!)
+  let existingCommentIds = new Set<string>();
+  let existingRevisionIds = new Set<string>();
+
+  try {
+    const existingCommentsSnap = await getDocs(
+      query(collection(db, 'samples', sampleId, 'comments'), limit(200)),
     );
+    existingCommentIds = new Set(existingCommentsSnap.docs.map((d) => d.id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `${samplePath}/comments`, {
+      step: 'check-existing-comments',
+      sampleAlreadyExisted,
+    });
+  }
+
+  try {
+    const existingRevisionsSnap = await getDocs(
+      query(collection(db, 'samples', sampleId, 'revisions'), limit(200)),
+    );
+    existingRevisionIds = new Set(existingRevisionsSnap.docs.map((d) => d.id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `${samplePath}/revisions`, {
+      step: 'check-existing-revisions',
+      sampleAlreadyExisted,
+    });
+  }
+
+  const missingComments = PDF_SAMPLE_COMMENTS.filter(
+    (cmt) => !existingCommentIds.has(cmt.id),
+  );
+  const missingRevisions = PDF_SAMPLE_REVISIONS.filter(
+    (rev) => !existingRevisionIds.has(rev.id),
+  );
+
+  // Step 4: Write ONLY missing comments and missing revisions in safe separate batches
+  if (missingComments.length > 0) {
+    try {
+      const commentBatch = writeBatch(db);
+      for (const cmt of missingComments) {
+        const cmtRef = doc(db, 'samples', sampleId, 'comments', cmt.id);
+        commentBatch.set(cmtRef, {
+          ...sanitizeCommentPayload(cmt, sampleId, ownerId),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await commentBatch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${samplePath}/comments`, {
+        step: 'write-comments',
+        sampleAlreadyExisted,
+      });
+    }
+  }
+
+  if (missingRevisions.length > 0) {
+    try {
+      const revisionBatch = writeBatch(db);
+      for (const rev of missingRevisions) {
+        const revRef = doc(db, 'samples', sampleId, 'revisions', rev.id);
+        revisionBatch.set(revRef, {
+          sampleId,
+          revisionType: rev.revisionType,
+          originalText: rev.originalText.slice(0, 3000),
+          suggestedText: rev.suggestedText.slice(0, 3000),
+          anchorId: (rev.anchorId || '').slice(0, 128),
+          note: (rev.note || '').slice(0, 1000),
+          ownerId: ownerId.slice(0, 128),
+          createdAt: serverTimestamp(),
+        });
+      }
+      await revisionBatch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${samplePath}/revisions`, {
+        step: 'write-revisions',
+        sampleAlreadyExisted,
+      });
+    }
+  }
+
+  // Step 5: Read back complete sample so Admin Panel opens the real persisted document
+  let saved: SampleWithComments | null = null;
+  try {
+    saved = await fetchSampleWithComments(sampleId, true);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, samplePath, {
+      step: 'read-back-sample',
+      sampleAlreadyExisted: true,
+    });
+  }
+
+  if (!saved) {
+    throw new Error('Không thể tải lại bài mẫu sau khi lưu. Vui lòng tải lại danh sách để kiểm tra.');
+  }
+
+  return {
+    sample: saved,
+    createdSample: !sampleAlreadyExisted,
+    addedCommentsCount: missingComments.length,
+    addedRevisionsCount: missingRevisions.length,
+    alreadyExisted: sampleAlreadyExisted,
+  };
+}
+
+export interface ImportedPdfSaveInput {
+  fileName: string;
+  pageCount: number;
+  title: string;
+  slug: string;
+  domain: SampleDomain;
+  categoryLabel: string;
+  status: SampleStatus;
+  originalContent: string;
+  annotatedDoc: SampleDocument['annotatedDoc'];
+  comments: SampleComment[];
+  revisions: Array<{
+    revisionType: SampleRevision['revisionType'];
+    originalText: string;
+    suggestedText: string;
+    anchorId: string;
+    note: string;
+  }>;
+  displayOrder: number;
+  ownerId: string;
+  onProgress?: (stage: string, percent: number) => void;
+}
+
+/**
+ * Persists an imported PDF as a brand-new, independent Firestore sample document
+ * with a unique ID and slug, plus comments and revisions stored under its own subcollections.
+ * Never overwrites or deletes any existing sample.
+ */
+export async function saveImportedPdfSampleToFirestore(
+  input: ImportedPdfSaveInput,
+): Promise<{
+  sample: SampleWithComments;
+  commentsCount: number;
+  revisionsCount: number;
+}> {
+  const sampleId = generateSafeId('sample-pdf');
+  const samplePath = `samples/${sampleId}`;
+  const sampleRef = doc(db, 'samples', sampleId);
+
+  const taskType: SampleDocument['taskType'] =
+    input.domain === 'ielts'
+      ? input.categoryLabel.toLowerCase().includes('task 1')
+        ? 'Task 1'
+        : input.categoryLabel.toLowerCase().includes('task 2')
+          ? 'Task 2'
+          : 'Other'
+      : 'Other';
+
+  const newSampleDoc: SampleDocument = {
+    id: sampleId,
+    title: input.title.trim().slice(0, 200) || 'Bài mẫu PDF mới',
+    slug: input.slug,
+    domain: input.domain,
+    discipline: domainToDiscipline(input.domain),
+    categoryLabel: input.categoryLabel.trim().slice(0, 120),
+    taskType,
+    shortDescription: `Bài mẫu nhập từ tệp PDF: ${input.fileName} (${input.pageCount} trang).`.slice(0, 500),
+    subtitle: '',
+    promptLabel: input.domain === 'ngu-van' ? 'Đề bài' : 'Essay Prompt',
+    prompt: '',
+    overallSummary: '',
+    showScores: input.domain === 'ielts',
+    overallScore: '',
+    status: input.status,
+    displayOrder: input.displayOrder,
+    isFeatured: false,
+    topicTags: [],
+    coverImage: '',
+    previousSlugs: [],
+    showCommentAuthor: true,
+    showCommentTimestamp: false,
+    hasReviewGaps: input.comments.some((c) => c.needsReview),
+    reviewGapNote: input.comments.some((c) => c.needsReview)
+      ? 'Bài mẫu nhập từ PDF có ghi chú nhúng cần rà soát lại vị trí gắn trong bài viết.'
+      : '',
+    essaySectionTitle: '',
+    commentsSectionTitle: '',
+    footnotesBoxTitle: '',
+    footerNote: `Nguồn nhập PDF: ${input.fileName}`.slice(0, 300),
+    scores: [],
+    originalContent: input.originalContent,
+    annotatedDoc: normalizeTiptapDoc(input.annotatedDoc),
+    ownerId: input.ownerId,
+  };
+
+  // Step 1: Create the brand-new independent sample doc
+  input.onProgress?.('Đang tạo bài mẫu mới trên Firestore...', 20);
+  try {
+    const payload = sanitizeSamplePayload(newSampleDoc, input.ownerId, {
+      setPublishedNow: input.status === 'published',
+    });
     await setDoc(sampleRef, {
       ...payload,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `samples/${sampleId}`);
+    handleFirestoreError(error, OperationType.CREATE, samplePath, {
+      step: 'create-sample-doc',
+      sampleAlreadyExisted: false,
+    });
   }
 
+  // Step 2: Save comments into this sample's own subcollection
+  const commentsToSave = input.comments.slice(0, 150);
+  if (commentsToSave.length > 0) {
+    input.onProgress?.(`Đang lưu ${commentsToSave.length} nhận xét...`, 55);
+    try {
+      const commentBatch = writeBatch(db);
+      for (let i = 0; i < commentsToSave.length; i += 1) {
+        const cmt = commentsToSave[i];
+        const cmtId = cmt.id && /^[a-zA-Z0-9_-]+$/.test(cmt.id)
+          ? cmt.id
+          : generateSafeId('cmt');
+        const cmtRef = doc(db, 'samples', sampleId, 'comments', cmtId);
+        commentBatch.set(cmtRef, {
+          ...sanitizeCommentPayload({ ...cmt, sortOrder: i + 1 }, sampleId, input.ownerId),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await commentBatch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${samplePath}/comments`, {
+        step: 'write-comments',
+        sampleAlreadyExisted: true,
+      });
+    }
+  }
+
+  // Step 3: Save revisions into this sample's own subcollection
+  const revisionsToSave = input.revisions.slice(0, 150);
+  if (revisionsToSave.length > 0) {
+    input.onProgress?.(`Đang lưu ${revisionsToSave.length} ghi nhận chỉnh sửa...`, 78);
+    try {
+      const revisionBatch = writeBatch(db);
+      for (const rev of revisionsToSave) {
+        const revId = generateSafeId('rev');
+        const revRef = doc(db, 'samples', sampleId, 'revisions', revId);
+        revisionBatch.set(revRef, {
+          sampleId,
+          revisionType: rev.revisionType,
+          originalText: (rev.originalText || '').slice(0, 3000),
+          suggestedText: (rev.suggestedText || '').slice(0, 3000),
+          anchorId: (rev.anchorId || '').slice(0, 128),
+          note: (rev.note || '').slice(0, 1000),
+          ownerId: input.ownerId.slice(0, 128),
+          createdAt: serverTimestamp(),
+        });
+      }
+      await revisionBatch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${samplePath}/revisions`, {
+        step: 'write-revisions',
+        sampleAlreadyExisted: true,
+      });
+    }
+  }
+
+  // Step 4: Read back complete persisted document
+  input.onProgress?.('Đang tải lại bài mẫu vừa lưu...', 92);
+  let saved: SampleWithComments | null = null;
   try {
-    const batch = writeBatch(db);
-    for (const cmt of PDF_SAMPLE_COMMENTS) {
-      const cmtRef = doc(db, 'samples', sampleId, 'comments', cmt.id);
-      batch.set(cmtRef, {
-        ...sanitizeCommentPayload(cmt, sampleId, ownerId),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const rev of PDF_SAMPLE_REVISIONS) {
-      const revRef = doc(db, 'samples', sampleId, 'revisions', rev.id);
-      batch.set(revRef, {
-        sampleId,
-        revisionType: rev.revisionType,
-        originalText: rev.originalText.slice(0, 3000),
-        suggestedText: rev.suggestedText.slice(0, 3000),
-        anchorId: (rev.anchorId || '').slice(0, 128),
-        note: (rev.note || '').slice(0, 1000),
-        ownerId: ownerId.slice(0, 128),
-        createdAt: serverTimestamp(),
-      });
-    }
-    await batch.commit();
+    saved = await fetchSampleWithComments(sampleId, true);
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `samples/${sampleId}/comments`);
+    handleFirestoreError(error, OperationType.GET, samplePath, {
+      step: 'read-back-sample',
+      sampleAlreadyExisted: true,
+    });
   }
 
-  const saved = await fetchSampleWithComments(sampleId, true);
   if (!saved) {
-    throw new Error('Không thể tải lại bài mẫu sau khi lưu.');
+    throw new Error(
+      'Không thể tải lại bài mẫu PDF vừa tạo. Vui lòng tải lại danh sách để kiểm tra.',
+    );
   }
-  return saved;
+
+  // Best-effort initial version snapshot for rollback safety
+  await createSampleVersionSnapshot(
+    saved,
+    saved.comments,
+    input.ownerId,
+    input.status === 'published' ? 'publish' : 'save-draft',
+    'Nhập từ tệp PDF',
+    `Nguồn: ${input.fileName}`.slice(0, 400),
+  ).catch(() => {});
+
+  input.onProgress?.('Hoàn tất nhập bài mẫu PDF.', 100);
+  return {
+    sample: saved,
+    commentsCount: commentsToSave.length,
+    revisionsCount: revisionsToSave.length,
+  };
 }
+
 
 export async function saveSampleBundle(
   sample: SampleDocument,
