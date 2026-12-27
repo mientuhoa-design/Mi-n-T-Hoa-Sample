@@ -13,9 +13,41 @@ export const OFFICIAL_BRAND_NAME = 'Miền Từ Hoa';
 export const OFFICIAL_TAGLINE = 'Để ngôn từ nở hoa, để tư duy vươn xa.';
 
 export const PORTAL_ASSETS = {
-  ielts: '/src/assets/images/portal_ielts_editorial_1798307920876.jpg',
-  'ngu-van': '/src/assets/images/portal_literature_editorial_1798307922431.jpg',
+  ielts: '/assets/aistudio/image_f610815f.png',
+  'ngu-van':
+    '/assets/aistudio/___Xanh_L__Tr_ng_T_i_Gi_n_V_n_H_c_Vi_t_Nam_B_i_Thuy_t_Tr_nh__1__1c447298.jpg',
 } as const;
+
+export interface PortalImageMeta {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  bgClass: string;
+  paddingClass: string;
+  imgClass: string;
+}
+
+export const PORTAL_IMAGE_META: Record<SampleDomain, PortalImageMeta> = {
+  ielts: {
+    src: PORTAL_ASSETS.ielts,
+    alt: 'IELTS — English for International Opportunity',
+    width: 778,
+    height: 293,
+    bgClass: 'bg-white',
+    paddingClass: 'p-10 sm:p-12',
+    imgClass: 'w-full h-full object-contain object-center block',
+  },
+  'ngu-van': {
+    src: PORTAL_ASSETS['ngu-van'],
+    alt: 'Banner minh họa Ngữ văn — Miền Từ Hoa',
+    width: 1920,
+    height: 1080,
+    bgClass: 'bg-[#fdfcf4]',
+    paddingClass: '',
+    imgClass: 'w-full h-full object-contain object-center block',
+  },
+};
 
 export const DOMAIN_LABELS: Record<SampleDomain, string> = {
   ielts: 'IELTS Writing',

@@ -6,6 +6,7 @@ import {
   DOMAIN_LABELS,
   OFFICIAL_BRAND_NAME,
   PORTAL_ASSETS,
+  PORTAL_IMAGE_META,
   formatVietnamDate,
   getGalleryPath,
   getSamplePath,
@@ -42,6 +43,7 @@ export const PortalPage: React.FC<PortalPageProps> = ({
   onRetry,
 }) => {
   const isLiterature = domain === 'ngu-van';
+  const portalImage = PORTAL_IMAGE_META[domain];
 
   useSeoMeta({
     title: `${DOMAIN_LABELS[domain]} — ${OFFICIAL_BRAND_NAME}`,
@@ -134,14 +136,21 @@ export const PortalPage: React.FC<PortalPageProps> = ({
             </div>
           </div>
 
-          <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[360px] bg-[#EEF1E4]">
+          <div
+            className={`relative aspect-[16/9] lg:aspect-auto lg:min-h-[340px] overflow-hidden flex items-center justify-center ${
+              isLiterature
+                ? 'border-t lg:border-t-0 lg:border-l border-[#DCE5CD]/70'
+                : 'border-t lg:border-t-0 lg:border-l border-[#E3E9D6]/70'
+            } ${portalImage.bgClass} ${portalImage.paddingClass}`}
+          >
             <img
-              src={PORTAL_ASSETS[domain]}
-              alt={DOMAIN_LABELS[domain]}
+              src={portalImage.src}
+              alt={portalImage.alt}
+              width={portalImage.width}
+              height={portalImage.height}
               loading="eager"
               decoding="async"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover block"
+              className={portalImage.imgClass}
             />
           </div>
         </div>

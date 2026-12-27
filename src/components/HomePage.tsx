@@ -6,6 +6,7 @@ import {
   DOMAIN_LABELS,
   OFFICIAL_BRAND_NAME,
   OFFICIAL_TAGLINE,
+  PORTAL_IMAGE_META,
   formatVietnamDate,
   getGalleryPath,
   getPortalPath,
@@ -149,15 +150,17 @@ export const HomePage: React.FC<HomePageProps> = ({
             to={getPortalPath('ielts')}
             className="group glass-surface glass-surface-hover rounded-3xl overflow-hidden flex flex-col"
           >
-            <div className="relative aspect-[16/9] overflow-hidden bg-white flex items-center justify-center p-10 sm:p-12 border-b border-[#E3E9D6]/60">
+            <div
+              className={`relative aspect-[16/9] overflow-hidden flex items-center justify-center border-b border-[#E3E9D6]/60 ${PORTAL_IMAGE_META.ielts.bgClass} ${PORTAL_IMAGE_META.ielts.paddingClass}`}
+            >
               <img
-                src="/assets/aistudio/image_f610815f.png"
-                alt="IELTS — English for International Opportunity"
-                width={778}
-                height={293}
+                src={PORTAL_IMAGE_META.ielts.src}
+                alt={PORTAL_IMAGE_META.ielts.alt}
+                width={PORTAL_IMAGE_META.ielts.width}
+                height={PORTAL_IMAGE_META.ielts.height}
                 loading="eager"
                 decoding="async"
-                className="w-full h-full object-contain object-center block"
+                className={PORTAL_IMAGE_META.ielts.imgClass}
               />
             </div>
             <div className="p-7 sm:p-8 flex-1 flex flex-col justify-between gap-6 bg-white/92">
@@ -193,15 +196,17 @@ export const HomePage: React.FC<HomePageProps> = ({
             to={getPortalPath('ngu-van')}
             className="group glass-surface glass-surface-hover rounded-3xl overflow-hidden flex flex-col"
           >
-            <div className="relative aspect-[16/9] overflow-hidden bg-[#fdfcf4] flex items-center justify-center">
+            <div
+              className={`relative aspect-[16/9] overflow-hidden flex items-center justify-center ${PORTAL_IMAGE_META['ngu-van'].bgClass} ${PORTAL_IMAGE_META['ngu-van'].paddingClass}`}
+            >
               <img
-                src="/assets/aistudio/___Xanh_L__Tr_ng_T_i_Gi_n_V_n_H_c_Vi_t_Nam_B_i_Thuy_t_Tr_nh__1__1c447298.jpg"
-                alt="Banner minh họa Ngữ văn — Miền Từ Hoa"
-                width={1920}
-                height={1080}
+                src={PORTAL_IMAGE_META['ngu-van'].src}
+                alt={PORTAL_IMAGE_META['ngu-van'].alt}
+                width={PORTAL_IMAGE_META['ngu-van'].width}
+                height={PORTAL_IMAGE_META['ngu-van'].height}
                 loading="eager"
                 decoding="async"
-                className="w-full h-full object-contain object-center block"
+                className={PORTAL_IMAGE_META['ngu-van'].imgClass}
               />
             </div>
             <div className="p-7 sm:p-8 flex-1 flex flex-col justify-between gap-6 bg-[#FCFCF5]/95">
