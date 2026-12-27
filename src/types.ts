@@ -26,6 +26,7 @@ export interface PortalImageMeta {
   bgClass: string;
   paddingClass: string;
   imgClass: string;
+  heroImgClass?: string;
 }
 
 export const PORTAL_IMAGE_META: Record<SampleDomain, PortalImageMeta> = {
@@ -46,6 +47,7 @@ export const PORTAL_IMAGE_META: Record<SampleDomain, PortalImageMeta> = {
     bgClass: 'bg-[#fdfcf4]',
     paddingClass: '',
     imgClass: 'w-full h-full object-contain object-center block',
+    heroImgClass: 'absolute inset-0 w-full h-full object-cover object-[12%_center] block',
   },
 };
 

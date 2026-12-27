@@ -137,10 +137,10 @@ export const PortalPage: React.FC<PortalPageProps> = ({
           </div>
 
           <div
-            className={`relative aspect-[16/9] lg:aspect-auto lg:min-h-[340px] overflow-hidden flex items-center justify-center ${
+            className={`relative w-full overflow-hidden ${
               isLiterature
-                ? 'border-t lg:border-t-0 lg:border-l border-[#DCE5CD]/70'
-                : 'border-t lg:border-t-0 lg:border-l border-[#E3E9D6]/70'
+                ? 'aspect-[16/9] lg:aspect-auto lg:h-full lg:self-stretch border-t lg:border-t-0 lg:border-l border-[#DCE5CD]/70'
+                : 'aspect-[16/9] lg:aspect-auto lg:min-h-[340px] flex items-center justify-center border-t lg:border-t-0 lg:border-l border-[#E3E9D6]/70'
             } ${portalImage.bgClass} ${portalImage.paddingClass}`}
           >
             <img
@@ -150,7 +150,7 @@ export const PortalPage: React.FC<PortalPageProps> = ({
               height={portalImage.height}
               loading="eager"
               decoding="async"
-              className={portalImage.imgClass}
+              className={portalImage.heroImgClass ?? portalImage.imgClass}
             />
           </div>
         </div>
