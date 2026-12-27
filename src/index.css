@@ -42,7 +42,7 @@
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -223,22 +223,36 @@
 }
 
 .mark-insert {
-  color: var(--color-insert-text);
-  background-color: rgba(229, 242, 199, 0.9);
-  padding: 0.06em 0.24em;
-  border-radius: 5px;
-  text-decoration: none;
+  color: #1E7A32;
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  text-decoration: underline;
+  text-decoration-color: rgba(30, 122, 50, 0.42);
+  text-decoration-thickness: 1.25px;
+  text-underline-offset: 2.5px;
   font-weight: 500;
 }
 
 .mark-delete {
-  color: var(--color-delete-text);
+  color: #C22F2F;
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: #A4625F;
-  background-color: var(--color-delete-bg);
-  padding: 0.06em 0.16em;
-  border-radius: 5px;
+  text-decoration-color: #C22F2F;
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* Natural visual gap between adjacent replacement deletion & insertion without storing extra spaces */
+.mark-delete + .mark-insert,
+.mark-insert + .mark-delete {
+  margin-left: 0.24em;
+}
+
+.mark-suggestion-active {
+  box-shadow: 0 0 0 2px rgba(57, 115, 45, 0.35);
+  border-radius: 2px;
 }
 
 .mark-inline-note {
@@ -290,6 +304,8 @@
   background-color: transparent;
   padding: 0;
   font-weight: 400;
+  text-decoration: none;
+  margin-left: 0;
 }
 
 .essay-clean .mark-highlight {
@@ -338,6 +354,12 @@
   border-bottom: 1.5px solid var(--color-forest);
   padding: 0.04em 0.1em;
   border-radius: 4px;
+}
+
+.tiptap-editor .ProseMirror [data-comment-id],
+.tiptap-editor .ProseMirror [data-suggestion-id],
+.tiptap-editor .ProseMirror [data-group-id] {
+  scroll-margin-top: 230px;
 }
 
 /* Refined Botanical Scrollbar */

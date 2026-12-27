@@ -4,6 +4,10 @@ export type TaskType = 'Task 1' | 'Task 2' | 'Other';
 export type SampleStatus = 'draft' | 'published' | 'hidden';
 export type CommentType = 'general' | 'anchored' | 'footnote';
 export type RevisionType = 'insert' | 'delete' | 'replace' | 'highlight' | 'note';
+export type EditorMode = 'editing' | 'suggesting';
+export type SuggestionType = 'insertion' | 'deletion';
+export type SuggestionStatus = 'pending' | 'accepted' | 'rejected';
+export type CommentStatus = 'open' | 'resolved';
 
 export const OFFICIAL_BRAND_NAME = 'Miền Từ Hoa';
 export const OFFICIAL_TAGLINE = 'Để ngôn từ nở hoa, để tư duy vươn xa.';
@@ -86,6 +90,12 @@ export interface SampleComment {
   timestampLabel: string;
   sortOrder: number;
   needsReview: boolean;
+  /** Optional backward-compatible resolve status (defaults to 'open' when absent). */
+  status?: CommentStatus;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  /** Flagged when an anchored comment's text range was deleted or detached. */
+  anchorInvalid?: boolean;
   ownerId: string;
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -101,6 +111,23 @@ export interface SampleRevision {
   note: string;
   ownerId: string;
   createdAt?: unknown;
+}
+
+export interface SampleSuggestion {
+  id: string;
+  sampleId: string;
+  suggestionType: SuggestionType;
+  originalText: string;
+  suggestedText: string;
+  author: string;
+  status: SuggestionStatus;
+  /** Links paired insertion + deletion operations created by one replacement. */
+  groupId: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface SampleDocument {
@@ -163,6 +190,7 @@ export interface SampleDocument {
 export interface SampleWithComments extends SampleDocument {
   comments: SampleComment[];
   revisions?: SampleRevision[];
+  suggestions?: SampleSuggestion[];
   /** True when admin has saved draft edits without overwriting the live published record. */
   hasPendingDraft?: boolean;
 }
@@ -172,6 +200,7 @@ export interface DraftBundle {
   data: Omit<SampleDocument, 'id' | 'createdAt' | 'updatedAt' | 'isLocalSeedPreview'>;
   comments: SampleComment[];
   pendingRevisions: Omit<SampleRevision, 'id' | 'sampleId' | 'ownerId' | 'createdAt'>[];
+  suggestions?: SampleSuggestion[];
   ownerId: string;
   updatedAt?: unknown;
 }

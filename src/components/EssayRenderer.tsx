@@ -28,6 +28,7 @@ export const EssayRenderer: React.FC<EssayRendererProps> = ({
       const priority: Record<string, number> = {
         bold: 1,
         italic: 1,
+        underline: 1,
         insertion: 2,
         deletion: 2,
         inlineNote: 2,
@@ -49,6 +50,8 @@ export const EssayRenderer: React.FC<EssayRendererProps> = ({
         node = <strong key={markKey}>{node}</strong>;
       } else if (mark.type === 'italic') {
         node = <em key={markKey}>{node}</em>;
+      } else if (mark.type === 'underline') {
+        node = <u key={markKey}>{node}</u>;
       } else if (mark.type === 'insertion') {
         node = (
           <ins key={markKey} className="mark-insert">

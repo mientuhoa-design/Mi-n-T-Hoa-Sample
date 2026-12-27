@@ -198,6 +198,7 @@ service cloud.firestore {
           'data',
           'comments',
           'pendingRevisions',
+          'suggestions',
           'ownerId',
           'updatedAt'
         ])
@@ -207,6 +208,7 @@ service cloud.firestore {
         && data.comments.size() <= 200
         && data.pendingRevisions is list
         && data.pendingRevisions.size() <= 200
+        && (!('suggestions' in data) || (data.suggestions is list && data.suggestions.size() <= 400))
         && isValidString(data.ownerId, 1, 128)
         && data.updatedAt is timestamp;
     }
@@ -235,6 +237,10 @@ service cloud.firestore {
           'timestampLabel',
           'sortOrder',
           'needsReview',
+          'status',
+          'resolvedAt',
+          'resolvedBy',
+          'anchorInvalid',
           'ownerId',
           'createdAt',
           'updatedAt'
@@ -252,6 +258,52 @@ service cloud.firestore {
         && isOptionalString(data, 'timestampLabel', 80)
         && data.sortOrder is number
         && data.needsReview is bool
+        && (!('status' in data) || data.status in ['open', 'resolved'])
+        && isOptionalString(data, 'resolvedAt', 80)
+        && isOptionalString(data, 'resolvedBy', 120)
+        && isOptionalBool(data, 'anchorInvalid')
+        && isValidString(data.ownerId, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSuggestion(data, sampleId) {
+      return data.keys().hasAll([
+          'sampleId',
+          'suggestionType',
+          'originalText',
+          'suggestedText',
+          'author',
+          'status',
+          'groupId',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sampleId',
+          'suggestionType',
+          'originalText',
+          'suggestedText',
+          'author',
+          'status',
+          'groupId',
+          'resolvedAt',
+          'resolvedBy',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidString(data.sampleId, 1, 128)
+        && data.sampleId == sampleId
+        && data.suggestionType in ['insertion', 'deletion']
+        && isValidString(data.originalText, 0, 5000)
+        && isValidString(data.suggestedText, 0, 5000)
+        && isValidString(data.author, 0, 120)
+        && data.status in ['pending', 'accepted', 'rejected']
+        && isValidString(data.groupId, 0, 128)
+        && isOptionalString(data, 'resolvedAt', 80)
+        && isOptionalString(data, 'resolvedBy', 120)
         && isValidString(data.ownerId, 1, 128)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -463,9 +515,47 @@ service cloud.firestore {
             'timestampLabel',
             'sortOrder',
             'needsReview',
+            'status',
+            'resolvedAt',
+            'resolvedBy',
+            'anchorInvalid',
             'updatedAt'
           ]);
         allow delete: if isAdmin() && isValidId(sampleId) && isValidId(commentId);
+      }
+
+      // Tracked Suggestions (Google Docs-like Suggesting mode; admin-only)
+      match /suggestions/{suggestionId} {
+        allow get: if isAdmin() && isValidId(sampleId) && isValidId(suggestionId);
+        allow list: if isAdmin() && isValidId(sampleId);
+        allow create: if isAdmin()
+          && isValidId(sampleId)
+          && isValidId(suggestionId)
+          && isValidSuggestion(incoming(), sampleId)
+          && exists(/databases/$(database)/documents/samples/$(sampleId))
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isAdmin()
+          && isValidId(sampleId)
+          && isValidId(suggestionId)
+          && isValidSuggestion(incoming(), sampleId)
+          && incoming().sampleId == existing().sampleId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'suggestionType',
+            'originalText',
+            'suggestedText',
+            'author',
+            'status',
+            'groupId',
+            'resolvedAt',
+            'resolvedBy',
+            'updatedAt'
+          ]);
+        allow delete: if isAdmin() && isValidId(sampleId) && isValidId(suggestionId);
       }
 
       // Revision history log (admin-only)

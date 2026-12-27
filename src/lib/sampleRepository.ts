@@ -29,6 +29,7 @@ import {
   type SampleDomain,
   type SampleRevision,
   type SampleStatus,
+  type SampleSuggestion,
   type SampleVersion,
   type SampleWithComments,
   type VersionTrigger,
@@ -180,7 +181,7 @@ function sanitizeCommentPayload(
   sampleId: string,
   ownerId: string,
 ) {
-  return stripUndefined({
+  const payload: Record<string, unknown> = {
     sampleId,
     commentKey: (comment.commentKey || '').slice(0, 40),
     commentType:
@@ -197,7 +198,48 @@ function sanitizeCommentPayload(
     sortOrder: typeof comment.sortOrder === 'number' ? comment.sortOrder : 1,
     needsReview: Boolean(comment.needsReview),
     ownerId: ownerId.slice(0, 128),
-  });
+  };
+  if (comment.status === 'resolved' || comment.status === 'open') {
+    payload.status = comment.status;
+  }
+  if (typeof comment.resolvedAt === 'string' && comment.resolvedAt) {
+    payload.resolvedAt = comment.resolvedAt.slice(0, 80);
+  }
+  if (typeof comment.resolvedBy === 'string' && comment.resolvedBy) {
+    payload.resolvedBy = comment.resolvedBy.slice(0, 120);
+  }
+  if (typeof comment.anchorInvalid === 'boolean') {
+    payload.anchorInvalid = comment.anchorInvalid;
+  }
+  return stripUndefined(payload);
+}
+
+function sanitizeSuggestionPayload(
+  suggestion: SampleSuggestion,
+  sampleId: string,
+  ownerId: string,
+) {
+  const payload: Record<string, unknown> = {
+    sampleId,
+    suggestionType:
+      suggestion.suggestionType === 'deletion' ? 'deletion' : 'insertion',
+    originalText: (suggestion.originalText || '').slice(0, 5000),
+    suggestedText: (suggestion.suggestedText || '').slice(0, 5000),
+    author: (suggestion.author || '').slice(0, 120),
+    status:
+      suggestion.status === 'accepted' || suggestion.status === 'rejected'
+        ? suggestion.status
+        : 'pending',
+    groupId: (suggestion.groupId || '').slice(0, 128),
+    ownerId: ownerId.slice(0, 128),
+  };
+  if (typeof suggestion.resolvedAt === 'string' && suggestion.resolvedAt) {
+    payload.resolvedAt = suggestion.resolvedAt.slice(0, 80);
+  }
+  if (typeof suggestion.resolvedBy === 'string' && suggestion.resolvedBy) {
+    payload.resolvedBy = suggestion.resolvedBy.slice(0, 120);
+  }
+  return stripUndefined(payload);
 }
 
 export async function checkIsAdminUser(
@@ -360,6 +402,7 @@ export async function saveSampleDraftIsolated(
   comments: SampleComment[],
   pendingRevisions: Omit<SampleRevision, 'id' | 'sampleId' | 'ownerId' | 'createdAt'>[],
   ownerId: string,
+  suggestions?: SampleSuggestion[],
 ): Promise<void> {
   const sampleId = sample.id;
   const draftRef = doc(db, 'sampleDrafts', sampleId);
@@ -380,27 +423,37 @@ export async function saveSampleDraftIsolated(
     anchorId: (rev.anchorId || '').slice(0, 128),
     note: (rev.note || '').slice(0, 1000),
   }));
+  const cleanSuggestions = Array.isArray(suggestions)
+    ? suggestions.slice(0, 400).map((sug) => {
+        const sugId = (sug.id && /^[a-zA-Z0-9_-]+$/.test(sug.id)
+          ? sug.id
+          : generateSafeId('sug')
+        ).slice(0, 128);
+        return {
+          ...sanitizeSuggestionPayload({ ...sug, id: sugId }, sampleId, ownerId),
+          id: sugId,
+        };
+      })
+    : undefined;
 
   try {
+    const baseData: Record<string, unknown> = {
+      sampleId,
+      data: payloadData,
+      comments: cleanComments,
+      pendingRevisions: cleanRevs,
+      ownerId: existingDraft.exists()
+        ? existingDraft.data().ownerId || ownerId.slice(0, 128)
+        : ownerId.slice(0, 128),
+      updatedAt: serverTimestamp(),
+    };
+    if (cleanSuggestions !== undefined) {
+      baseData.suggestions = cleanSuggestions;
+    }
     if (existingDraft.exists()) {
-      const existingOwnerId = existingDraft.data().ownerId;
-      await updateDoc(draftRef, {
-        sampleId,
-        data: payloadData,
-        comments: cleanComments,
-        pendingRevisions: cleanRevs,
-        ownerId: existingOwnerId || ownerId.slice(0, 128),
-        updatedAt: serverTimestamp(),
-      });
+      await updateDoc(draftRef, baseData);
     } else {
-      await setDoc(draftRef, {
-        sampleId,
-        data: payloadData,
-        comments: cleanComments,
-        pendingRevisions: cleanRevs,
-        ownerId: ownerId.slice(0, 128),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(draftRef, baseData);
     }
   } catch (error) {
     handleFirestoreError(
@@ -448,6 +501,22 @@ export async function fetchSampleRevisions(sampleId: string): Promise<SampleRevi
     }));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchSampleSuggestions(sampleId: string): Promise<SampleSuggestion[]> {
+  const path = `samples/${sampleId}/suggestions`;
+  try {
+    const q = query(collection(db, 'samples', sampleId, 'suggestions'), limit(400));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      ...(d.data() as Omit<SampleSuggestion, 'id'>),
+      id: d.id,
+    }));
+  } catch (error) {
+    // Graceful fallback if rules not yet deployed or collection empty
+    console.warn('Could not fetch sample suggestions:', path, error);
+    return [];
   }
 }
 
@@ -530,10 +599,13 @@ export async function fetchSampleWithComments(
       snap.data() as Record<string, unknown>,
     );
     const comments = await fetchSampleComments(sampleId);
-    const revisions = includeRevisions
-      ? await fetchSampleRevisions(sampleId)
-      : undefined;
-    return { ...sampleData, comments, revisions };
+    const [revisions, suggestions] = includeRevisions
+      ? await Promise.all([
+          fetchSampleRevisions(sampleId),
+          fetchSampleSuggestions(sampleId),
+        ])
+      : [undefined, undefined];
+    return { ...sampleData, comments, revisions, suggestions };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
@@ -894,6 +966,7 @@ export async function saveSampleBundle(
   ownerId: string,
   isNew: boolean,
   clearPendingDraft = false,
+  suggestions?: SampleSuggestion[],
 ): Promise<SampleWithComments> {
   const sampleId = sample.id || generateSafeId('sample');
   const sampleRef = doc(db, 'samples', sampleId);
@@ -929,9 +1002,15 @@ export async function saveSampleBundle(
     setPublishedNow = true;
   }
 
-  const existingComments = isNew ? [] : await fetchSampleComments(sampleId);
+  const [existingComments, existingSuggestions] = isNew
+    ? [[], []]
+    : await Promise.all([
+        fetchSampleComments(sampleId),
+        Array.isArray(suggestions) ? fetchSampleSuggestions(sampleId) : Promise.resolve([]),
+      ]);
   const existingCommentIds = new Set(existingComments.map((c) => c.id));
   const incomingCommentIds = new Set(comments.map((c) => c.id));
+  const existingSuggestionIds = new Set(existingSuggestions.map((s) => s.id));
 
   const payload = sanitizeSamplePayload({ ...sample, id: sampleId }, ownerId, {
     setPublishedNow,
@@ -1009,6 +1088,38 @@ export async function saveSampleBundle(
     handleFirestoreError(error, OperationType.WRITE, `samples/${sampleId}/comments`);
   }
 
+  // Persist tracked suggestions in a separate safe batch so comment saves always commit cleanly
+  if (Array.isArray(suggestions) && suggestions.length > 0) {
+    try {
+      const safeList = suggestions.slice(0, 350);
+      const sugBatch = writeBatch(db);
+      for (const sug of safeList) {
+        const sugId =
+          sug.id && /^[a-zA-Z0-9_-]+$/.test(sug.id)
+            ? sug.id.slice(0, 128)
+            : generateSafeId('sug');
+        const sugRef = doc(db, 'samples', sampleId, 'suggestions', sugId);
+        const cleanSug = sanitizeSuggestionPayload({ ...sug, id: sugId }, sampleId, ownerId);
+        if (existingSuggestionIds.has(sugId)) {
+          const { sampleId: _s, ownerId: _o, ...updateSug } = cleanSug;
+          sugBatch.update(sugRef, {
+            ...updateSug,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          sugBatch.set(sugRef, {
+            ...cleanSug,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+      await sugBatch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `samples/${sampleId}/suggestions`);
+    }
+  }
+
   if (clearPendingDraft) {
     await discardSampleDraft(sampleId);
   }
@@ -1078,9 +1189,10 @@ export async function reorderSamples(orderedIds: string[]): Promise<void> {
 export async function deleteSampleCascade(sampleId: string): Promise<void> {
   const path = `samples/${sampleId}`;
   try {
-    const [comments, revisions, versions] = await Promise.all([
+    const [comments, revisions, suggestions, versions] = await Promise.all([
       fetchSampleComments(sampleId),
       fetchSampleRevisions(sampleId),
+      fetchSampleSuggestions(sampleId).catch(() => []),
       fetchSampleVersions(sampleId).catch(() => []),
     ]);
     const batch = writeBatch(db);
@@ -1089,6 +1201,9 @@ export async function deleteSampleCascade(sampleId: string): Promise<void> {
     }
     for (const r of revisions) {
       batch.delete(doc(db, 'samples', sampleId, 'revisions', r.id));
+    }
+    for (const s of suggestions) {
+      batch.delete(doc(db, 'samples', sampleId, 'suggestions', s.id));
     }
     for (const v of versions) {
       batch.delete(doc(db, 'samples', sampleId, 'versions', v.id));

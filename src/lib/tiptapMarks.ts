@@ -12,6 +12,30 @@ export const InsertionMark = Mark.create({
         renderHTML: (attrs) =>
           attrs.commentId ? { 'data-comment-id': attrs.commentId } : {},
       },
+      suggestionId: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-suggestion-id'),
+        renderHTML: (attrs) =>
+          attrs.suggestionId ? { 'data-suggestion-id': attrs.suggestionId } : {},
+      },
+      groupId: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-group-id'),
+        renderHTML: (attrs) =>
+          attrs.groupId ? { 'data-group-id': attrs.groupId } : {},
+      },
+      author: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-author'),
+        renderHTML: (attrs) =>
+          attrs.author ? { 'data-author': attrs.author } : {},
+      },
+      createdAt: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-created-at'),
+        renderHTML: (attrs) =>
+          attrs.createdAt ? { 'data-created-at': attrs.createdAt } : {},
+      },
     };
   },
 
@@ -45,6 +69,30 @@ export const DeletionMark = Mark.create({
         parseHTML: (el) => el.getAttribute('data-comment-id'),
         renderHTML: (attrs) =>
           attrs.commentId ? { 'data-comment-id': attrs.commentId } : {},
+      },
+      suggestionId: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-suggestion-id'),
+        renderHTML: (attrs) =>
+          attrs.suggestionId ? { 'data-suggestion-id': attrs.suggestionId } : {},
+      },
+      groupId: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-group-id'),
+        renderHTML: (attrs) =>
+          attrs.groupId ? { 'data-group-id': attrs.groupId } : {},
+      },
+      author: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-author'),
+        renderHTML: (attrs) =>
+          attrs.author ? { 'data-author': attrs.author } : {},
+      },
+      createdAt: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-created-at'),
+        renderHTML: (attrs) =>
+          attrs.createdAt ? { 'data-created-at': attrs.createdAt } : {},
       },
     };
   },

@@ -5,7 +5,9 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  ArrowUpRight,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -86,6 +88,7 @@ import {
   type SampleDomain,
   type SampleRevision,
   type SampleStatus,
+  type SampleSuggestion,
   type SampleVersion,
   type ScoreItem,
   type TaskType,
@@ -262,6 +265,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const [editingComments, setEditingComments] = useState<SampleComment[]>([]);
   const [editingRevisions, setEditingRevisions] = useState<SampleRevision[]>([]);
+  const [editingSuggestions, setEditingSuggestions] = useState<SampleSuggestion[]>([]);
+  const [invalidAnchorIds, setInvalidAnchorIds] = useState<Set<string>>(new Set());
   const [pendingRevisions, setPendingRevisions] = useState<
     Omit<SampleRevision, 'id' | 'sampleId' | 'ownerId' | 'createdAt'>[]
   >([]);
@@ -446,6 +451,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setLoadedFromPendingDraft(false);
         setEditingComments(imported.comments);
         setEditingRevisions(imported.revisions || []);
+        setEditingSuggestions(imported.suggestions || []);
+        setInvalidAnchorIds(new Set());
         setPendingRevisions([]);
         setIsNewSample(false);
         setIsDirty(false);
@@ -556,6 +563,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               : Array.isArray(draft.data.scores) && draft.data.scores.length > 0,
         });
         setEditingComments(Array.isArray(draft.comments) ? draft.comments : full.comments);
+        setEditingSuggestions(
+          Array.isArray(draft.suggestions) ? draft.suggestions : full.suggestions || [],
+        );
         setPendingRevisions(Array.isArray(draft.pendingRevisions) ? draft.pendingRevisions : []);
         setLoadedFromPendingDraft(true);
         if (initialMode === 'editor') {
@@ -564,10 +574,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       } else {
         setEditingSample(full);
         setEditingComments(full.comments);
+        setEditingSuggestions(full.suggestions || []);
         setPendingRevisions([]);
         setLoadedFromPendingDraft(false);
       }
       setEditingRevisions(full.revisions || []);
+      setInvalidAnchorIds(new Set());
       setIsNewSample(false);
       setIsDirty(false);
       setEditorResetKey((k) => k + 1);
@@ -586,6 +598,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setLoadedFromPendingDraft(false);
     setEditingComments([]);
     setEditingRevisions([]);
+    setEditingSuggestions([]);
+    setInvalidAnchorIds(new Set());
     setPendingRevisions([]);
     setIsNewSample(true);
     setIsDirty(true);
@@ -768,6 +782,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       };
       setEditingSample(restoredSample);
       setEditingComments(ver.commentsSnapshot || []);
+      setEditingSuggestions([]);
+      setInvalidAnchorIds(new Set());
       setEditorResetKey((k) => k + 1);
       setPreviewingVersion(null);
       setShowVersionModal(false);
@@ -883,23 +899,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         annotatedDoc: normalizedDoc,
       };
 
+      const syncedComments = editingComments.map((c) => ({
+        ...c,
+        anchorInvalid: c.commentType === 'general' ? false : invalidAnchorIds.has(c.id),
+      }));
+
       if (!isNewSample && liveStatus === 'published') {
         await saveSampleDraftIsolated(
           { ...cleanSample, status: 'published' },
-          editingComments,
+          syncedComments,
           pendingRevisions,
           user.uid,
+          editingSuggestions,
         );
         // Best-effort version snapshot
         await createSampleVersionSnapshot(
           { ...cleanSample, status: 'published' },
-          editingComments,
+          syncedComments,
           user.uid,
           'save-draft',
           'Bản nháp đã lưu',
           cleanSample.title,
         ).catch(() => {});
         setEditingSample({ ...cleanSample, status: 'published' });
+        setEditingComments(syncedComments);
         setLoadedFromPendingDraft(true);
         setIsDirty(false);
         await loadAdminList();
@@ -910,11 +933,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const targetStatus: SampleStatus = liveStatus === 'hidden' ? 'hidden' : 'draft';
       const saved = await saveSampleBundle(
         { ...cleanSample, status: targetStatus },
-        editingComments,
+        syncedComments,
         pendingRevisions,
         user.uid,
         isNewSample,
         true,
+        editingSuggestions,
       );
       await createSampleVersionSnapshot(
         saved,
@@ -929,6 +953,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setLoadedFromPendingDraft(false);
       setEditingComments(saved.comments);
       setEditingRevisions(saved.revisions || []);
+      setEditingSuggestions(saved.suggestions || []);
       setPendingRevisions([]);
       setIsNewSample(false);
       setIsDirty(false);
@@ -954,13 +979,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         status: 'published',
         annotatedDoc: normalizeTiptapDoc(editingSample.annotatedDoc),
       };
+      const syncedComments = editingComments.map((c) => ({
+        ...c,
+        anchorInvalid: c.commentType === 'general' ? false : invalidAnchorIds.has(c.id),
+      }));
       const saved = await saveSampleBundle(
         toSave,
-        editingComments,
+        syncedComments,
         pendingRevisions,
         user.uid,
         isNewSample,
         true,
+        editingSuggestions,
       );
       await createSampleVersionSnapshot(
         saved,
@@ -975,6 +1005,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setLoadedFromPendingDraft(false);
       setEditingComments(saved.comments);
       setEditingRevisions(saved.revisions || []);
+      setEditingSuggestions(saved.suggestions || []);
       setPendingRevisions([]);
       setIsNewSample(false);
       setIsDirty(false);
@@ -1118,6 +1149,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleAddComment = (
     commentType: CommentType,
     quotedText = '',
+    initialContent?: string,
   ): { id: string; label?: string } => {
     if (!editingSample || !user) return { id: '' };
     const id = generateSafeId('cmt');
@@ -1125,13 +1157,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       commentType === 'footnote'
         ? `[${String.fromCharCode(97 + editingComments.filter((c) => c.commentType === 'footnote').length)}]`
         : '';
+    const trimmedInitial = initialContent?.trim();
     const newComment: SampleComment = {
       id,
       sampleId: editingSample.id,
       commentKey: nextKey,
       commentType,
       quotedText,
-      content: 'Nhập nội dung nhận xét...',
+      content: trimmedInitial || 'Nhập nội dung nhận xét...',
       extraNote: '',
       extraTimestamp: '',
       sourceFootnote: '',
@@ -1139,6 +1172,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       timestampLabel: formatTimestampLabel(),
       sortOrder: editingComments.length + 1,
       needsReview: false,
+      status: 'open',
+      anchorInvalid: false,
       ownerId: user.uid,
     };
     setEditingComments((prev) => [...prev, newComment]);
@@ -1158,6 +1193,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setIsDirty(true);
   };
 
+  const handleToggleResolveComment = (comment: SampleComment) => {
+    const isResolved = comment.status === 'resolved';
+    updateComment(
+      comment.id,
+      isResolved
+        ? { status: 'open', resolvedAt: '', resolvedBy: '' }
+        : {
+            status: 'resolved',
+            resolvedAt: new Date().toISOString(),
+            resolvedBy: user?.displayName || user?.email || 'Từ Hoa Miên',
+          },
+    );
+    showToast(isResolved ? 'Đã mở lại nhận xét.' : 'Đã đánh dấu giải quyết nhận xét.');
+  };
+
   const handleReanchorComment = (comment: SampleComment) => {
     const label = (comment.commentKey || '').replace(/[\[\]]/g, '');
     const selectedText = editorHandleRef.current?.anchorSelectionToComment(comment.id, label) || '';
@@ -1169,6 +1219,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       commentType: comment.commentType === 'footnote' ? 'footnote' : 'anchored',
       quotedText: selectedText.slice(0, 300),
       needsReview: false,
+      anchorInvalid: false,
     });
     showToast('Đã gắn nhận xét vào vùng văn bản vừa chọn.');
   };
@@ -1309,7 +1360,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     return (
       <div className="min-h-screen">
         {/* Compact Sticky Editor Toolbar */}
-        <div className="sticky top-16 sm:top-[70px] z-20 glass-nav">
+        <div
+          data-admin-sticky-bar="true"
+          className="sticky top-16 sm:top-[70px] z-20 glass-nav"
+        >
           <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-4 min-w-0">
               <button
@@ -2070,8 +2124,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               )}
             </section>
 
-            {/* 3. Tracked Essay Editor + Comment Manager */}
-            <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.95fr)] gap-7 items-start">
+            {/* 3. Tracked Essay Editor (with embedded collapsible Comment & Suggestion Sidebar) */}
+            <section className="space-y-7">
               <div>
                 <h2 className="text-lg sm:text-xl font-semibold text-[#39732D] mb-4">
                   3. Nội dung bài viết &amp; Đánh dấu sửa lỗi
@@ -2081,8 +2135,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   resetKey={editorResetKey}
                   annotatedDoc={editingSample.annotatedDoc}
                   originalContent={editingSample.originalContent}
+                  comments={editingComments}
                   revisions={editingRevisions}
                   pendingRevisions={pendingRevisions}
+                  suggestions={editingSuggestions}
+                  defaultAuthor={user?.displayName || 'Từ Hoa Miên'}
+                  ownerId={user.uid}
                   editorRef={editorHandleRef}
                   onDocChange={(nextDoc) => updateDraft({ annotatedDoc: nextDoc })}
                   onOriginalChange={(nextOriginal) =>
@@ -2092,171 +2150,243 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     setPendingRevisions((prev) => [rev, ...prev]);
                     setIsDirty(true);
                   }}
-                  onCreateCommentFromSelection={(selected) =>
-                    handleAddComment('anchored', selected)
+                  onSuggestionsChange={setEditingSuggestions}
+                  onCreateCommentFromSelection={(selected, initialContent) =>
+                    handleAddComment('anchored', selected, initialContent)
                   }
+                  onUpdateComment={updateComment}
+                  onDeleteComment={deleteComment}
+                  onToggleResolveComment={handleToggleResolveComment}
+                  onInvalidAnchorsChange={setInvalidAnchorIds}
                 />
               </div>
 
-              {/* Comment Manager Sidebar */}
+              {/* 4. Preserved Comment Manager (shares editingComments state with Editor Sidebar) */}
               <div className="glass-surface rounded-3xl p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[#E3E9D6]">
-                  <h2 className="text-lg sm:text-xl font-semibold text-[#39732D]">
-                    4. Quản lý nhận xét ({editingComments.length})
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={handleSortCommentsByEssay}
-                    className="text-[11px] font-semibold text-[#39732D] hover:underline cursor-pointer"
-                  >
-                    Sắp xếp theo bài viết
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-5">
-                  <button
-                    type="button"
-                    onClick={() => handleAddComment('general')}
-                    className="btn-glass inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Nhận xét chung</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddComment('footnote')}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border border-[#B8DF70] bg-[#E5F2C7]/75 text-[#2B5922] hover:bg-[#E5F2C7] cursor-pointer transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Ghi chú [a]–[f]</span>
-                  </button>
-                </div>
-
-                <div className="space-y-4 max-h-[680px] overflow-y-auto pr-1">
-                  {editingComments.length === 0 && (
-                    <p className="text-xs text-[#73786B] py-6 text-center">
-                      Chưa có nhận xét nào. Bôi đen chữ bên trái rồi bấm &ldquo;Gắn nhận xét&rdquo;, hoặc thêm nhận xét chung ở trên.
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[#E3E9D6]">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-semibold text-[#39732D]">
+                      4. Quản lý nhận xét ({editingComments.length})
+                    </h2>
+                    <p className="text-[11px] text-[#73786B] mt-0.5">
+                      Đồng bộ trực tiếp với thanh bên của trình soạn thảo — mọi chỉnh sửa cập nhật cùng một dữ liệu.
                     </p>
-                  )}
-
-                  {editingComments.map((cmt) => (
-                    <div
-                      key={cmt.id}
-                      className="rounded-2xl border border-[#CBD8B4]/85 bg-white/85 p-4 space-y-2.5"
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAddComment('general')}
+                      className="btn-glass inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <select
-                          value={cmt.commentType}
-                          onChange={(e) =>
-                            updateComment(cmt.id, {
-                              commentType: e.target.value as CommentType,
-                            })
-                          }
-                          className="text-[11px] font-medium px-2.5 py-1 rounded-xl bg-white border border-[#E3E9D6] text-[#39732D] focus:outline-none"
-                        >
-                          <option value="anchored">Gắn với vị trí (Anchored)</option>
-                          <option value="general">Nhận xét tổng quát (General)</option>
-                          <option value="footnote">Ghi chú nhỏ [a]–[f]</option>
-                        </select>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            title="Gắn vào vùng văn bản đang bôi đen trong bài viết"
-                            onClick={() => handleReanchorComment(cmt)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium border border-[#B8DF70] text-[#39732D] bg-white hover:bg-[#E5F2C7]/65 cursor-pointer"
-                          >
-                            <Anchor className="w-3 h-3" />
-                            <span>Gắn lại</span>
-                          </button>
-                          <button
-                            type="button"
-                            title="Xóa nhận xét"
-                            onClick={() => deleteComment(cmt.id)}
-                            className="p-1.5 text-[#7F4949] hover:bg-[#F8F0EE] cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        <input
-                          type="text"
-                          value={cmt.commentKey}
-                          onChange={(e) => updateComment(cmt.id, { commentKey: e.target.value })}
-                          placeholder="Mã ([a])"
-                          className="px-2 py-1 text-[11px] font-mono bg-white border border-[#E3E9D6] focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={cmt.author}
-                          onChange={(e) => updateComment(cmt.id, { author: e.target.value })}
-                          placeholder="Tên người nhận xét"
-                          className="px-2 py-1 text-[11px] bg-white border border-[#E3E9D6] focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={cmt.timestampLabel}
-                          onChange={(e) => updateComment(cmt.id, { timestampLabel: e.target.value })}
-                          placeholder="Thời gian"
-                          className="px-2 py-1 text-[11px] font-mono bg-white border border-[#E3E9D6] focus:outline-none"
-                        />
-                      </div>
-
-                      <textarea
-                        rows={3}
-                        value={cmt.content}
-                        onChange={(e) => updateComment(cmt.id, { content: e.target.value })}
-                        placeholder="Nội dung nhận xét..."
-                        className="w-full px-2.5 py-2 text-xs leading-relaxed bg-white border border-[#E3E9D6] focus:border-[#39732D] focus:outline-none"
-                      />
-
-                      <input
-                        type="text"
-                        value={cmt.quotedText}
-                        onChange={(e) => updateComment(cmt.id, { quotedText: e.target.value })}
-                        placeholder="Đoạn trích liên quan (nếu có)..."
-                        className="w-full px-2.5 py-1.5 text-[11px] italic bg-white border border-[#E3E9D6] focus:outline-none"
-                      />
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input
-                          type="text"
-                          value={cmt.extraNote}
-                          onChange={(e) => updateComment(cmt.id, { extraNote: e.target.value })}
-                          placeholder="Ghi chú nối tiếp (tuỳ chọn)..."
-                          className="px-2 py-1 text-[11px] bg-white border border-[#E3E9D6] focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={cmt.extraTimestamp}
-                          onChange={(e) => updateComment(cmt.id, { extraTimestamp: e.target.value })}
-                          placeholder="Thời gian ghi chú nối tiếp"
-                          className="px-2 py-1 text-[11px] font-mono bg-white border border-[#E3E9D6] focus:outline-none"
-                        />
-                      </div>
-
-                      <input
-                        type="text"
-                        value={cmt.sourceFootnote}
-                        onChange={(e) => updateComment(cmt.id, { sourceFootnote: e.target.value })}
-                        placeholder="Chú thích nội bộ (chỉ hiện trong xem trước)..."
-                        className="w-full px-2.5 py-1 text-[11px] text-[#73786B] bg-[#F8F9ED] border border-[#E3E9D6] focus:outline-none"
-                      />
-
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[#82661A] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={cmt.needsReview}
-                          onChange={(e) => updateComment(cmt.id, { needsReview: e.target.checked })}
-                          className="accent-[#82661A]"
-                        />
-                        <span>Đánh dấu cần kiểm tra vị trí (chỉ hiện trong Admin)</span>
-                      </label>
-                    </div>
-                  ))}
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Nhận xét chung</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddComment('footnote')}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border border-[#B8DF70] bg-[#E5F2C7]/75 text-[#2B5922] hover:bg-[#E5F2C7] cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Ghi chú [a]–[f]</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSortCommentsByEssay}
+                      className="text-[11px] font-semibold text-[#39732D] hover:underline cursor-pointer px-2 py-1"
+                    >
+                      Sắp xếp theo bài viết
+                    </button>
+                  </div>
                 </div>
+
+                {editingComments.length === 0 ? (
+                  <p className="text-xs text-[#73786B] py-8 text-center">
+                    Chưa có nhận xét nào. Bôi đen chữ trong bài viết rồi bấm &ldquo;Thêm nhận xét&rdquo;, hoặc thêm nhận xét chung ở trên.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 max-h-[720px] overflow-y-auto pr-1">
+                    {editingComments.map((cmt) => {
+                      const isResolved = cmt.status === 'resolved';
+                      const isAnchorBroken =
+                        cmt.commentType !== 'general' &&
+                        (invalidAnchorIds.has(cmt.id) || Boolean(cmt.anchorInvalid));
+                      return (
+                        <div
+                          key={cmt.id}
+                          className={`rounded-2xl border p-4 space-y-2.5 transition-colors ${
+                            isResolved
+                              ? 'border-[#D9E0CD] bg-[#F6F8F1]/80 opacity-90'
+                              : isAnchorBroken
+                                ? 'border-[#E5B88E] bg-[#FFF8F1]/90'
+                                : 'border-[#CBD8B4]/85 bg-white/85'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <select
+                                value={cmt.commentType}
+                                onChange={(e) =>
+                                  updateComment(cmt.id, {
+                                    commentType: e.target.value as CommentType,
+                                  })
+                                }
+                                className="text-[11px] font-medium px-2.5 py-1 rounded-xl bg-white border border-[#E3E9D6] text-[#39732D] focus:outline-none"
+                              >
+                                <option value="anchored">Gắn với vị trí (Anchored)</option>
+                                <option value="general">Nhận xét tổng quát (General)</option>
+                                <option value="footnote">Ghi chú nhỏ [a]–[f]</option>
+                              </select>
+                              {isResolved && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-[#E5F2C7] text-[#2B5922]">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  Đã giải quyết
+                                </span>
+                              )}
+                              {isAnchorBroken && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-[#FCEBD8] text-[#9A4E16]">
+                                  <AlertCircle className="w-3 h-3" />
+                                  Mất neo (cần gắn lại)
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              {cmt.commentType !== 'general' && !isAnchorBroken && (
+                                <button
+                                  type="button"
+                                  title="Nhảy tới vị trí nhận xét trong bài viết"
+                                  onClick={() => editorHandleRef.current?.scrollToComment(cmt.id)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-medium border border-[#E3E9D6] text-[#39732D] bg-white hover:bg-[#F4F8EC] cursor-pointer"
+                                >
+                                  <ArrowUpRight className="w-3 h-3" />
+                                  <span>Vị trí</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                title={
+                                  isResolved
+                                    ? 'Mở lại nhận xét'
+                                    : 'Đánh dấu đã giải quyết'
+                                }
+                                onClick={() => handleToggleResolveComment(cmt)}
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-medium border cursor-pointer ${
+                                  isResolved
+                                    ? 'border-[#CBD8B4] text-[#52574C] bg-white hover:bg-[#F4F8EC]'
+                                    : 'border-[#B8DF70] text-[#2B5922] bg-[#F2F9E4] hover:bg-[#E5F2C7]'
+                                }`}
+                              >
+                                {isResolved ? (
+                                  <>
+                                    <RotateCcw className="w-3 h-3" />
+                                    <span>Mở lại</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Check className="w-3 h-3" />
+                                    <span>Xong</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                title="Gắn vào vùng văn bản đang bôi đen trong bài viết"
+                                onClick={() => handleReanchorComment(cmt)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium border border-[#B8DF70] text-[#39732D] bg-white hover:bg-[#E5F2C7]/65 cursor-pointer"
+                              >
+                                <Anchor className="w-3 h-3" />
+                                <span>Gắn lại</span>
+                              </button>
+                              <button
+                                type="button"
+                                title="Xóa nhận xét"
+                                onClick={() => deleteComment(cmt.id)}
+                                className="p-1.5 text-[#7F4949] hover:bg-[#F8F0EE] rounded-lg cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2">
+                            <input
+                              type="text"
+                              value={cmt.commentKey}
+                              onChange={(e) => updateComment(cmt.id, { commentKey: e.target.value })}
+                              placeholder="Mã ([a])"
+                              className="px-2 py-1 text-[11px] font-mono bg-white border border-[#E3E9D6] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={cmt.author}
+                              onChange={(e) => updateComment(cmt.id, { author: e.target.value })}
+                              placeholder="Tên người nhận xét"
+                              className="px-2 py-1 text-[11px] bg-white border border-[#E3E9D6] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={cmt.timestampLabel}
+                              onChange={(e) => updateComment(cmt.id, { timestampLabel: e.target.value })}
+                              placeholder="Thời gian"
+                              className="px-2 py-1 text-[11px] font-mono bg-white border border-[#E3E9D6] focus:outline-none"
+                            />
+                          </div>
+
+                          <textarea
+                            rows={3}
+                            value={cmt.content}
+                            onChange={(e) => updateComment(cmt.id, { content: e.target.value })}
+                            placeholder="Nội dung nhận xét..."
+                            className="w-full px-2.5 py-2 text-xs leading-relaxed bg-white border border-[#E3E9D6] focus:border-[#39732D] focus:outline-none"
+                          />
+
+                          <input
+                            type="text"
+                            value={cmt.quotedText}
+                            onChange={(e) => updateComment(cmt.id, { quotedText: e.target.value })}
+                            placeholder="Đoạn trích liên quan (nếu có)..."
+                            className="w-full px-2.5 py-1.5 text-[11px] italic bg-white border border-[#E3E9D6] focus:outline-none"
+                          />
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={cmt.extraNote}
+                              onChange={(e) => updateComment(cmt.id, { extraNote: e.target.value })}
+                              placeholder="Ghi chú nối tiếp (tuỳ chọn)..."
+                              className="px-2 py-1 text-[11px] bg-white border border-[#E3E9D6] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={cmt.extraTimestamp}
+                              onChange={(e) => updateComment(cmt.id, { extraTimestamp: e.target.value })}
+                              placeholder="Thời gian ghi chú nối tiếp"
+                              className="px-2 py-1 text-[11px] font-mono bg-white border border-[#E3E9D6] focus:outline-none"
+                            />
+                          </div>
+
+                          <input
+                            type="text"
+                            value={cmt.sourceFootnote}
+                            onChange={(e) => updateComment(cmt.id, { sourceFootnote: e.target.value })}
+                            placeholder="Chú thích nội bộ (chỉ hiện trong xem trước)..."
+                            className="w-full px-2.5 py-1 text-[11px] text-[#73786B] bg-[#F8F9ED] border border-[#E3E9D6] focus:outline-none"
+                          />
+
+                          <label className="inline-flex items-center gap-1.5 text-[11px] text-[#82661A] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={cmt.needsReview}
+                              onChange={(e) => updateComment(cmt.id, { needsReview: e.target.checked })}
+                              className="accent-[#82661A]"
+                            />
+                            <span>Đánh dấu cần kiểm tra vị trí (chỉ hiện trong Admin)</span>
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </section>
           </main>
