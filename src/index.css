@@ -250,9 +250,15 @@
   margin-left: 0.24em;
 }
 
+/* Google Docs-style thin green navigation frame (no fill, no color shift, no glow/shadow) */
+.mark-nav-outline,
 .mark-suggestion-active {
-  box-shadow: 0 0 0 2px rgba(57, 115, 45, 0.35);
-  border-radius: 2px;
+  outline: 1.5px solid #2F7A3E;
+  outline-offset: 2px;
+  border-radius: 3px;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  transition: outline-color 140ms ease;
 }
 
 .mark-inline-note {
@@ -358,7 +364,8 @@
 
 .tiptap-editor .ProseMirror [data-comment-id],
 .tiptap-editor .ProseMirror [data-suggestion-id],
-.tiptap-editor .ProseMirror [data-group-id] {
+.tiptap-editor .ProseMirror [data-group-id],
+.tiptap-editor .ProseMirror [data-nav-active] {
   scroll-margin-top: 230px;
 }
 

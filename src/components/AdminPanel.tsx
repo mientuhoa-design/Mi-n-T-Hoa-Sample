@@ -267,6 +267,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [editingRevisions, setEditingRevisions] = useState<SampleRevision[]>([]);
   const [editingSuggestions, setEditingSuggestions] = useState<SampleSuggestion[]>([]);
   const [invalidAnchorIds, setInvalidAnchorIds] = useState<Set<string>>(new Set());
+  const [showCommentManager, setShowCommentManager] = useState(false);
   const [pendingRevisions, setPendingRevisions] = useState<
     Omit<SampleRevision, 'id' | 'sampleId' | 'ownerId' | 'createdAt'>[]
   >([]);
@@ -2161,21 +2162,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
               </div>
 
-              {/* 4. Preserved Comment Manager (shares editingComments state with Editor Sidebar) */}
+              {/* 4. Preserved Comment Manager (collapsed by default so cards are not duplicated beside the Google Docs margin sidebar) */}
               <div className="glass-surface rounded-3xl p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[#E3E9D6]">
+                <div className={`flex flex-wrap items-center justify-between gap-3 ${showCommentManager ? 'pb-4 mb-4 border-b border-[#E3E9D6]' : ''}`}>
                   <div>
                     <h2 className="text-lg sm:text-xl font-semibold text-[#39732D]">
                       4. Quản lý nhận xét ({editingComments.length})
                     </h2>
                     <p className="text-[11px] text-[#73786B] mt-0.5">
-                      Đồng bộ trực tiếp với thanh bên của trình soạn thảo — mọi chỉnh sửa cập nhật cùng một dữ liệu.
+                      {`${editingComments.filter((c) => c.status !== 'resolved').length} đang mở · ${editingComments.filter((c) => c.status === 'resolved').length} đã giải quyết · ${editingComments.filter((c) => c.commentType !== 'anchored').length} chung/ghi chú`}
+                      {editingComments.some(
+                        (c) =>
+                          c.commentType !== 'general' &&
+                          (invalidAnchorIds.has(c.id) || Boolean(c.anchorInvalid)),
+                      )
+                        ? ` · ${editingComments.filter((c) => c.commentType !== 'general' && (invalidAnchorIds.has(c.id) || Boolean(c.anchorInvalid))).length} mất neo`
+                        : ''}
+                      {' — Dùng chung dữ liệu với lề nhận xét bên phải.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => handleAddComment('general')}
+                      onClick={() => {
+                        handleAddComment('general');
+                        setShowCommentManager(true);
+                      }}
                       className="btn-glass inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -2183,7 +2195,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleAddComment('footnote')}
+                      onClick={() => {
+                        handleAddComment('footnote');
+                        setShowCommentManager(true);
+                      }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border border-[#B8DF70] bg-[#E5F2C7]/75 text-[#2B5922] hover:bg-[#E5F2C7] cursor-pointer transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -2194,12 +2209,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={handleSortCommentsByEssay}
                       className="text-[11px] font-semibold text-[#39732D] hover:underline cursor-pointer px-2 py-1"
                     >
-                      Sắp xếp theo bài viết
+                      Sắp xếp
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowCommentManager((v) => !v)}
+                      className="btn-forest inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      {showCommentManager ? (
+                        <>
+                          <ChevronUp className="w-3.5 h-3.5" />
+                          <span>Thu gọn</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="w-3.5 h-3.5" />
+                          <span>Quản lý chi tiết</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
 
-                {editingComments.length === 0 ? (
+                {showCommentManager && (editingComments.length === 0 ? (
                   <p className="text-xs text-[#73786B] py-8 text-center">
                     Chưa có nhận xét nào. Bôi đen chữ trong bài viết rồi bấm &ldquo;Thêm nhận xét&rdquo;, hoặc thêm nhận xét chung ở trên.
                   </p>
@@ -2386,7 +2418,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       );
                     })}
                   </div>
-                )}
+                ))}
               </div>
             </section>
           </main>

@@ -28,6 +28,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { generateSafeId } from '../lib/docUtils.ts';
+import {
+  NavHighlightExtension,
+  setActiveNavHighlight,
+} from '../lib/navHighlightExtension.ts';
 import { SuggestingExtension } from '../lib/suggestingExtension.ts';
 import {
   acceptAllSuggestionsInEditor,
@@ -164,6 +168,8 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
 
   const [stickyTopOffset, setStickyTopOffset] = useState(124);
   const [stickyToolbarHeight, setStickyToolbarHeight] = useState(92);
+  const [anchorTops, setAnchorTops] = useState<Record<string, number>>({});
+  const [composerAnchorTop, setComposerAnchorTop] = useState<number | null>(null);
 
   const surfaceWrapperRef = useRef<HTMLDivElement>(null);
   const stickyToolbarRef = useRef<HTMLDivElement>(null);
@@ -285,6 +291,7 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
         DeletionMark,
         InlineNoteMark,
         CommentAnchorMark,
+        NavHighlightExtension,
         SuggestingExtension.configure({
           getMode: () => editorModeRef.current,
           getAuthor: () => authorRef.current,
@@ -332,6 +339,41 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, [editor, selectedSnippet, composer, updateFloatingToolbar]);
 
+  // Measure vertical position of every live comment anchor inside the essay so margin cards
+  // sit directly beside their text and move naturally with document edits and resizes.
+  const measureAnchorTops = useCallback(() => {
+    if (!editor || editor.isDestroyed || !surfaceWrapperRef.current) return;
+    const wrapRect = surfaceWrapperRef.current.getBoundingClientRect();
+    const dom = editor.view.dom as HTMLElement;
+    // Sidebar header + open/resolved filter bar occupies ~92px at top of the margin column
+    const SIDEBAR_HEADER_OFFSET = 92;
+    const next: Record<string, number> = {};
+    for (const cmt of commentsRef.current) {
+      if (cmt.commentType === 'general') continue;
+      const el = dom.querySelector<HTMLElement>(
+        `[data-comment-id="${CSS.escape(cmt.id)}"]`,
+      );
+      if (el) {
+        const r = el.getBoundingClientRect();
+        next[cmt.id] = Math.max(12, Math.round(r.top - wrapRect.top - SIDEBAR_HEADER_OFFSET));
+      }
+    }
+    setAnchorTops(next);
+  }, [editor]);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || activeTab !== 'editor') return;
+    const raf = requestAnimationFrame(measureAnchorTops);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureAnchorTops) : null;
+    if (ro && surfaceWrapperRef.current) ro.observe(surfaceWrapperRef.current);
+    window.addEventListener('resize', measureAnchorTops);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('resize', measureAnchorTops);
+    };
+  }, [editor, activeTab, annotatedDoc, comments, sidebarOpen, sidebarTab, measureAnchorTops]);
+
   const invalidAnchorIds = useMemo(
     () => detectInvalidCommentAnchors(annotatedDoc, comments),
     [annotatedDoc, comments],
@@ -351,59 +393,83 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
     }
   }, []);
 
-  const scrollToDomSelector = useCallback((selector: string, highlightClass: string) => {
-    if (!editor) return;
-    const dom = editor.view.dom as HTMLElement;
-    dom.querySelectorAll(`.${highlightClass}`).forEach((el) => {
-      el.classList.remove(highlightClass);
-    });
-    const el = dom.querySelector<HTMLElement>(selector);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add(highlightClass);
-      setTimeout(() => {
-        el.classList.remove(highlightClass);
-      }, 2200);
-    }
-  }, [editor]);
+  const scrollElementBelowSticky = useCallback(
+    (el: HTMLElement) => {
+      const stickyBottom = stickyToolbarRef.current
+        ? stickyToolbarRef.current.getBoundingClientRect().bottom
+        : stickyTopOffset + stickyToolbarHeight;
+      const rect = el.getBoundingClientRect();
+      const safeTop = stickyBottom + 28;
+      const safeBottom = window.innerHeight - 64;
+      if (rect.top < safeTop || rect.bottom > safeBottom) {
+        const desiredViewportY = Math.max(
+          safeTop,
+          (stickyBottom + window.innerHeight) / 2 - rect.height / 2,
+        );
+        const targetScrollY = window.scrollY + rect.top - desiredViewportY;
+        window.scrollTo({ top: Math.max(0, targetScrollY), behavior: 'smooth' });
+      }
+    },
+    [stickyTopOffset, stickyToolbarHeight],
+  );
+
+  const scrollToDomSelector = useCallback(
+    (selector: string) => {
+      if (!editor || editor.isDestroyed) return;
+      const dom = editor.view.dom as HTMLElement;
+      const el = dom.querySelector<HTMLElement>(selector);
+      if (el) {
+        scrollElementBelowSticky(el);
+      }
+    },
+    [editor, scrollElementBelowSticky],
+  );
 
   const scrollToComment = useCallback(
     (commentId: string) => {
       setActiveCommentId(commentId);
+      setActiveSuggestionKey(null);
       setActiveTab('editor');
+      setSidebarTab('comments');
+      setActiveNavHighlight(editor, { kind: 'comment', id: commentId });
       requestAnimationFrame(() => {
-        scrollToDomSelector(
-          `[data-comment-id="${CSS.escape(commentId)}"]`,
-          'mark-active-anchor',
-        );
+        scrollToDomSelector(`[data-comment-id="${CSS.escape(commentId)}"]`);
       });
     },
-    [scrollToDomSelector],
+    [editor, scrollToDomSelector],
   );
 
   const focusCommentInSidebar = useCallback(
     (commentId: string) => {
       setActiveCommentId(commentId);
+      setActiveSuggestionKey(null);
+      setActiveNavHighlight(editor, { kind: 'comment', id: commentId });
       openSidebarTo('comments');
     },
-    [openSidebarTo],
+    [editor, openSidebarTo],
   );
 
   const scrollToSuggestionGroup = useCallback(
     (group: GroupedSuggestion) => {
       setActiveSuggestionKey(group.key);
+      setActiveCommentId(null);
       setActiveTab('editor');
+      setActiveNavHighlight(editor, {
+        kind: 'suggestion',
+        suggestionId: group.primaryId,
+        groupId: group.groupId || undefined,
+      });
       requestAnimationFrame(() => {
         const selector = group.groupId
           ? `[data-group-id="${CSS.escape(group.groupId)}"]`
           : `[data-suggestion-id="${CSS.escape(group.primaryId)}"]`;
-        scrollToDomSelector(selector, 'mark-suggestion-active');
+        scrollToDomSelector(selector);
       });
     },
-    [scrollToDomSelector],
+    [editor, scrollToDomSelector],
   );
 
-  // Two-way sync: clicking anchored text inside editor reveals matching comment in sidebar
+  // Two-way sync: clicking anchored text inside editor reveals matching comment/suggestion
   const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
@@ -412,12 +478,14 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
       const cid = anchorEl.getAttribute('data-comment-id');
       if (cid) {
         setActiveCommentId(cid);
+        setActiveSuggestionKey(null);
+        setActiveNavHighlight(editor, { kind: 'comment', id: cid });
         openSidebarTo('comments');
         return;
       }
     }
     const sugEl = target.closest<HTMLElement>('[data-suggestion-id], [data-group-id]');
-    if (sugEl && editorMode === 'suggesting') {
+    if (sugEl) {
       const gid = sugEl.getAttribute('data-group-id');
       const sid = sugEl.getAttribute('data-suggestion-id');
       const matched = pendingGroups.find((g) =>
@@ -425,9 +493,20 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
       );
       if (matched) {
         setActiveSuggestionKey(matched.key);
+        setActiveCommentId(null);
+        setActiveNavHighlight(editor, {
+          kind: 'suggestion',
+          suggestionId: matched.primaryId,
+          groupId: matched.groupId || undefined,
+        });
         openSidebarTo('suggestions');
+        return;
       }
     }
+    // Clicking neutral essay text clears active navigation outline
+    setActiveCommentId(null);
+    setActiveSuggestionKey(null);
+    setActiveNavHighlight(editor, null);
   };
 
   useImperativeHandle(editorRef, () => ({
@@ -485,6 +564,7 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
       anchorId: group.groupId || group.primaryId,
       note: 'Đã chấp nhận đề xuất',
     });
+    setActiveNavHighlight(editor, null);
     setActiveSuggestionKey(null);
   };
 
@@ -504,6 +584,7 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
       anchorId: group.groupId || group.primaryId,
       note: 'Đã từ chối đề xuất',
     });
+    setActiveNavHighlight(editor, null);
     setActiveSuggestionKey(null);
   };
 
@@ -512,6 +593,7 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
     const allIds = new Set(suggestionsRef.current.filter((s) => s.status === 'pending').map((s) => s.id));
     markSuggestionsResolved(allIds, 'accepted');
     acceptAllSuggestionsInEditor(editor);
+    setActiveNavHighlight(editor, null);
     setActiveSuggestionKey(null);
   };
 
@@ -520,6 +602,7 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
     const allIds = new Set(suggestionsRef.current.filter((s) => s.status === 'pending').map((s) => s.id));
     markSuggestionsResolved(allIds, 'rejected');
     rejectAllSuggestionsInEditor(editor);
+    setActiveNavHighlight(editor, null);
     setActiveSuggestionKey(null);
   };
 
@@ -716,7 +799,7 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
     setReplacementText('');
   };
 
-  // Opens floating/sidebar composer while preserving the selected text range
+  // Opens margin/sidebar composer right beside the selected text range while preserving selection
   const handleStartCommentComposer = () => {
     if (!editor) return;
     const { from, to } = editor.state.selection;
@@ -725,6 +808,15 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
       return;
     }
     const quotedText = editor.state.doc.textBetween(from, to, ' ').trim();
+    if (surfaceWrapperRef.current) {
+      try {
+        const start = editor.view.coordsAtPos(from);
+        const wrapRect = surfaceWrapperRef.current.getBoundingClientRect();
+        setComposerAnchorTop(Math.max(12, Math.round(start.top - wrapRect.top - 92)));
+      } catch {
+        setComposerAnchorTop(12);
+      }
+    }
     setComposer({ quotedText, from, to });
     setFloatingPos(null);
     openSidebarTo('comments');
@@ -1223,14 +1315,22 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
               <EditorContent editor={editor} />
             </div>
 
-            {/* Desktop Sticky Right-Side Collapsible Comment & Suggestion Sidebar */}
+            {/* Desktop Right-Side Sidebar: Google Docs Margin Rail for Comments, Sticky Compact List for Suggestions */}
             {sidebarOpen && (
               <div
-                style={{
-                  top: `${sidebarStickyTop}px`,
-                  maxHeight: `calc(100vh - ${sidebarStickyTop}px - 16px)`,
-                }}
-                className="hidden lg:flex lg:sticky lg:self-start min-h-[420px]"
+                style={
+                  sidebarTab === 'suggestions'
+                    ? {
+                        top: `${sidebarStickyTop}px`,
+                        maxHeight: `calc(100vh - ${sidebarStickyTop}px - 16px)`,
+                      }
+                    : undefined
+                }
+                className={
+                  sidebarTab === 'suggestions'
+                    ? 'hidden lg:flex lg:sticky lg:self-start min-h-[360px] overflow-hidden'
+                    : 'hidden lg:flex lg:self-stretch'
+                }
               >
                 <CommentSidebar
                   comments={comments}
@@ -1244,7 +1344,13 @@ export const EssayEditor: React.FC<EssayEditorProps> = ({
                   isOpen={sidebarOpen}
                   onClose={() => setSidebarOpen(false)}
                   composer={composer}
-                  onCancelComposer={() => setComposer(null)}
+                  composerAnchorTop={composerAnchorTop}
+                  anchorTops={anchorTops}
+                  layout="margin"
+                  onCancelComposer={() => {
+                    setComposer(null);
+                    setComposerAnchorTop(null);
+                  }}
                   onSubmitComposer={handleSubmitComposer}
                   onSelectComment={scrollToComment}
                   onUpdateComment={onUpdateComment}
